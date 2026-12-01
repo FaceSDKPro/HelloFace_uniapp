@@ -95,7 +95,7 @@ type DemoResultFrame = { generation: number, src: string, pixelWidth: number, pi
 
 export default {
   data() {
-    return { faceID: 'demo-user', silentLiveness: true, actionLiveness: false, livenessActions: false, busy: false,
+    return { faceID: 'demo-user', silentLiveness: true, actionLiveness: true, livenessActions: true, busy: false,
       actionOptions: [{ value: 'blink', label: '眨眼' }, { value: 'openMouth', label: '张嘴' },
         { value: 'shakeHead', label: '摇头' }, { value: 'nodHead', label: '点头' }] as DemoAction[],
       verifyActions: ['blink', 'nodHead'] as string[], detectActions: ['blink', 'nodHead'] as string[],

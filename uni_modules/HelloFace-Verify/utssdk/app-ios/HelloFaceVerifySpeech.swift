@@ -38,7 +38,7 @@ final class HelloFaceVerifySpeech: NSObject, AVSpeechSynthesizerDelegate {
         else { stopUtterance() }
     }
 
-    /// Keep just the current, already playing prompt through normal dismissal.
+    /// Keep the playing prompt through dismissal and release TTS after two seconds.
     func finishCurrentPrompt() {
         guard Self.finishingPrompt !== self else { return }
         guard active, started, synthesizer.isSpeaking, !synthesizer.isPaused else { close(); return }
@@ -93,7 +93,6 @@ final class HelloFaceVerifySpeech: NSObject, AVSpeechSynthesizerDelegate {
             guard let self, let utterance = self.utterance, ObjectIdentifier(utterance) == id else { return }
             self.utterance = nil
             started = false
-            if Self.finishingPrompt === self { close() }
         }
     }
 }

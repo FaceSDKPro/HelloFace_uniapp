@@ -49,6 +49,7 @@ function fakeSpeech(supported = true, locale = 'zh-CN') {
     failNextSpeak() { failNextSpeak = true },
     start(id) { listener.onStart(id) },
     complete(id, type) { listener.onComplete(id, { type }) },
+    stop(id) { listener.onStop(id) },
     ready() {
       resolveEngine({
         setListener(value) { listener = value },
@@ -153,23 +154,28 @@ test('Harmony speech shuts down engines that arrive after the camera closes', as
   assert.deepEqual(events, ['init', 'shutdown'])
 })
 
-test('Harmony keeps started audio through completion and releases it when playback ends', async () => {
-  const service = fakeSpeech()
-  const { speech, events, timers } = service
-  service.ready()
-  await setImmediate()
-  speech.update('请正对屏幕', 0)
-  service.start('voice1')
-  speech.finishCurrentPrompt()
-  assert.deepEqual(events, ['init', ['请正对屏幕', 'voice1', 1]])
-  assert.equal([...timers.values()][0].delay, 2000)
-  speech.update('请靠近一些', 0)
-  service.complete('old', 1)
-  service.complete('voice1', 0) // 只完成合成，音频仍在播放。
-  assert.equal(events.length, 2)
-  service.complete('voice1', 1)
-  assert.deepEqual(events.slice(-2), ['stop', 'shutdown'])
-  assert.equal(timers.size, 0)
+test('Harmony releases finishing TTS at two seconds even if playback has ended or stopped', async () => {
+  for (const endPlayback of [service => service.complete('voice1', 1), service => service.stop('voice1')]) {
+    const service = fakeSpeech()
+    const { speech, events, timers } = service
+    service.ready()
+    await setImmediate()
+    speech.update('请正对屏幕', 0)
+    service.start('voice1')
+    speech.finishCurrentPrompt()
+    const timer = [...timers.values()][0]
+    assert.equal(timer.delay, 2000)
+    speech.update('请靠近一些', 0)
+    service.complete('old', 1)
+    service.complete('voice1', 0) // 只完成合成，音频仍在播放。
+    endPlayback(service)
+    speech.finishCurrentPrompt()
+    assert.deepEqual(events, ['init', ['请正对屏幕', 'voice1', 1]])
+    assert.deepEqual([...timers.values()], [timer])
+    timer.callback()
+    assert.deepEqual(events.slice(2), ['stop', 'shutdown'])
+    assert.equal(timers.size, 0)
+  }
 })
 
 test('Harmony discards a queued prompt even when an older prompt has started', async () => {

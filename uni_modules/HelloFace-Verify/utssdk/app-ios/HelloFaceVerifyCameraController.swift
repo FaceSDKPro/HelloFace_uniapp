@@ -28,9 +28,6 @@ final class HelloFaceVerifyCameraController: UIViewController {
     private var brightnessApplied = false
     private var cameraVisible = false
     private var isFront: Bool { (params["camera"] as? String ?? "front") == "front" }
-    private var comparisonOnly: Bool {
-        method == "verifyFace" && (params["silentLiveness"] as? Bool) == false && (params["actions"] as? [String] ?? []).isEmpty
-    }
 
     init(method: String, params: [String: Any], reference: String?,
          progress: @escaping ([String: Any]) -> Void, completion: @escaping (String) -> Void) {
@@ -223,7 +220,7 @@ final class HelloFaceVerifyCameraController: UIViewController {
                 }
             }
             if method == "detectLiveness" { data.removeValue(forKey: "similarity") }
-            finish(HelloFaceVerifyOperation.envelope("result", "OK", "", data), keepSpeech: comparisonOnly)
+            finish(HelloFaceVerifyOperation.envelope("result", "OK", "", data), keepSpeech: method != "enrollFace")
         }
     }
     private func retake() {

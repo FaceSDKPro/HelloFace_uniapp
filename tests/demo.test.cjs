@@ -226,7 +226,6 @@ for (const file of ['pages/index/index.vue', 'demo-uni-app-x/pages/index/index.u
   })
   test(`${file}: verification displays returned fields without replacing the SDK verdict with a high score`, () => {
     const { state, calls } = loadPage(file)
-    state.changeActions({ detail: { value: true } })
     state.verify()
     const options = calls[0].options
     assert.equal(options.faceID, 'demo-user')
@@ -256,7 +255,7 @@ for (const file of ['pages/index/index.vue', 'demo-uni-app-x/pages/index/index.u
     ]) {
       const { state, calls } = loadPage(file)
       assert.equal(state.silentLiveness, true)
-      assert.equal(state.actionLiveness, false)
+      assert.equal(state.actionLiveness, true)
       state.changeSilent({ detail: { value: silent } })
       state.changeActions({ detail: { value: actions } })
       assert.equal(state.verificationMode, mode)
@@ -280,7 +279,8 @@ for (const file of ['pages/index/index.vue', 'demo-uni-app-x/pages/index/index.u
     state.faceID = ''
     state.changeSilent({ detail: { value: false } })
     state.changeActions({ detail: { value: false } })
-    assert.equal(state.livenessActions, false)
+    assert.equal(state.livenessActions, true)
+    state.changeLivenessActions({ detail: { value: false } })
     state.detect()
     const options = calls[0].options
     assert.equal(calls[0].name, 'detectLiveness')
@@ -312,6 +312,7 @@ for (const file of ['pages/index/index.vue', 'demo-uni-app-x/pages/index/index.u
   test(`${file}: standalone liveness reports permission errors and cancels on leaving`, () => {
     const { state, calls, unload } = loadPage(file)
     state.detect()
+    assert.deepEqual(Array.from(calls[0].options.actions), ['blink', 'nodHead'])
     calls[0].options.fail({ code: 102, msg: '相机未授权', faceID: '' })
     calls[0].options.complete({})
     assert.equal(state.busy, false)

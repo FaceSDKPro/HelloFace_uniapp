@@ -32,7 +32,7 @@ function loadFlow(brightness = -1, keepScreenOn = false, method = 'enrollFace', 
       finishCurrentPrompt() { speech.push('finish') }
       close() { speech.push('close') }
     },
-    FaceFlowOutcome: { 0: 'PASSED' },
+    FaceFlowOutcome: { 0: 'PASSED', 1: 'NOT_MATCHED' },
     window: { WindowEventType: { WINDOW_HIDDEN: 0 }, AvoidAreaType: { TYPE_SYSTEM: 0, TYPE_NAVIGATION_INDICATOR: 1 } },
     ComponentContent: class { dispose() {} }, wrapBuilder: fn => fn, cameraDialog() {},
     Color: { Transparent: 0 }, DialogAlignment: { Center: 0 }, ImmersiveMode: { EXTEND: 0 },
@@ -106,18 +106,29 @@ test('Harmony screen: cancelling before screen setup finishes never applies late
   assert.equal(results.length, 1)
 })
 
-test('Harmony camera returns the result while comparison-only speech is finishing', async () => {
-  for (const [method, params, expected] of [
-    ['verifyFace', { silentLiveness: false, actions: [] }, 'finish'],
-    ['verifyFace', { silentLiveness: true, actions: [] }, 'close'],
-    ['verifyFace', { silentLiveness: false, actions: ['blink'] }, 'close'],
-    ['detectLiveness', {}, 'close']
+test('Harmony verification and liveness return their result while speech is finishing', async () => {
+  for (const [method, params, passed] of [
+    ['verifyFace', { silentLiveness: false, actions: [] }, true],
+    ['verifyFace', { silentLiveness: true, actions: [] }, false],
+    ['verifyFace', { silentLiveness: false, actions: ['blink'] }, true],
+    ['detectLiveness', {}, true]
   ]) {
     const { flow, results, speech } = loadFlow(-1, false, method, params)
     flow.open()
-    flow.result({ isPassed: () => true, outcome: 0 })
+    flow.result({ isPassed: () => passed, outcome: passed ? 0 : 1 })
     await flush()
-    assert.deepEqual(speech, [expected])
-    assert.equal(JSON.parse(results[0])[3].passed, true)
+    assert.deepEqual(speech, ['finish'])
+    assert.equal(JSON.parse(results[0])[3].passed, passed)
+  }
+})
+
+test('Harmony closes speech immediately on cancellation, backgrounding or a flow error', async () => {
+  for (const endFlow of [flow => flow.cancel(), flow => flow.visibility(0), flow => flow.fail(new Error('Failed'))]) {
+    const { flow, results, speech } = loadFlow(-1, false, 'verifyFace')
+    flow.open()
+    endFlow(flow)
+    assert.deepEqual(speech, ['close'])
+    await flush()
+    assert.equal(results.length, 1)
   }
 })

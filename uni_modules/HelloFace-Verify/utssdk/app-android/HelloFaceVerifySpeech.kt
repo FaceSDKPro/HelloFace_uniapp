@@ -73,7 +73,7 @@ internal class HelloFaceVerifySpeech(context: Context, active: Boolean, private 
         }
     }
 
-    /** Let the already playing prompt finish without holding the camera or result callback. */
+    /** Keep the playing prompt through dismissal and release TTS after two seconds. */
     fun finishCurrentPrompt() {
         if (finishingPrompt === this) return
         val speaking = active && utteranceID != null && utteranceID == startedID &&
@@ -146,7 +146,6 @@ internal class HelloFaceVerifySpeech(context: Context, active: Boolean, private 
             if (id != utteranceID) return@post
             utteranceID = null
             startedID = null
-            if (finishingPrompt === this) close()
         }
     }
 }

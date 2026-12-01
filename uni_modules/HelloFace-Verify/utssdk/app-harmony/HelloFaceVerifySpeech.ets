@@ -44,6 +44,7 @@ export class HelloFaceVerifySpeech {
     try { engine?.shutdown(); } catch (_) {}
   }
 
+  /** Keep the playing prompt through dismissal and release TTS after two seconds. */
   finishCurrentPrompt(): void {
     if (HelloFaceVerifySpeech.finishingPrompt === this) return;
     try {
@@ -106,6 +107,5 @@ export class HelloFaceVerifySpeech {
     if (id !== this.requestID) return;
     this.requestID = undefined;
     this.started = false;
-    if (HelloFaceVerifySpeech.finishingPrompt === this) this.close();
   }
 }

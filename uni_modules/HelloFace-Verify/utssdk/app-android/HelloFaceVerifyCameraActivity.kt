@@ -168,7 +168,6 @@ class HelloFaceVerifyCameraActivity : ComponentActivity() {
                 val array = p.getJSONArray("actions")
                 val actions = (0 until array.length()).map { action(array.getString(it)) }
                 val silentLiveness = p.optBoolean("silentLiveness", true)
-                val comparisonOnly = current.method == "verifyFace" && !silentLiveness && actions.isEmpty()
                 val listener = object : FaceFlowListener {
                     override fun onProgress(progress: FaceFlowProgress) { if (active() && generation == attempt) update(progress) }
                     override fun onError(error: HiFaceError) { if (active() && generation == attempt) fail(error.code.name, error.message) }
@@ -182,7 +181,7 @@ class HelloFaceVerifyCameraActivity : ComponentActivity() {
                                 .put("frameWidth", result.frameWidth)
                                 .put("frameHeight", result.frameHeight)
                         }
-                        finishResult(data, comparisonOnly)
+                        finishResult(data)
                     }
                 }
                 request = if (current.method == "detectLiveness") {
@@ -298,11 +297,10 @@ class HelloFaceVerifyCameraActivity : ComponentActivity() {
             }
         }
     }
-    private fun finishResult(data: JSONObject, comparisonOnly: Boolean) {
+    private fun finishResult(data: JSONObject) {
         if (!active()) return
         stopping = true
-        if (!comparisonOnly) speech?.setActive(false)
-        HelloFaceVerifyNative.finish(jobID, HelloFaceVerifyNative.envelope(data = data), comparisonOnly)
+        HelloFaceVerifyNative.finish(jobID, HelloFaceVerifyNative.envelope(data = data), keepSpeech = true)
     }
     @PublishedApi internal fun finishSpeech() {
         if (!resumed || isFinishing) return

@@ -92,7 +92,7 @@ import { demoImageBase64, demoFeature, demoFeatureSpaceID } from '@/demo/face-re
 // #endif
 export default {
   data() {
-    return { faceID: 'demo-user', silentLiveness: true, actionLiveness: false, livenessActions: false, busy: false,
+    return { faceID: 'demo-user', silentLiveness: true, actionLiveness: true, livenessActions: true, busy: false,
       actionOptions: [{ value: 'blink', label: '眨眼' }, { value: 'openMouth', label: '张嘴' },
         { value: 'shakeHead', label: '摇头' }, { value: 'nodHead', label: '点头' }],
       verifyActions: ['blink', 'nodHead'], detectActions: ['blink', 'nodHead'],

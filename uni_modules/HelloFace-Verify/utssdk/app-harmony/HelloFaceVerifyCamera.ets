@@ -562,9 +562,7 @@ export class CameraFlow {
         this.onCapture(this.photo, true);
       }).catch((error: Error): void => { this.fail(error); });
     } else {
-      const comparisonOnly = this.method === 'verifyFace' && this.params.silentLiveness === false &&
-        (this.params.actions ?? []).length === 0;
-      this.finish(envelope('result', 'OK', '', this.resultData(value)), comparisonOnly);
+      this.finish(envelope('result', 'OK', '', this.resultData(value)), !this.isEnrollment());
     }
   }
   retake(): void {
