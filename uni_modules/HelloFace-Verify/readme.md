@@ -169,4 +169,4 @@ detectLiveness({
 - 📧 **EMAIL**：[FaceAISDK.Service@gmail.com](mailto:FaceAISDK.Service@gmail.com)
 - 📱 **微 信**：[FaceAIService](FaceAIService)
 
-Powered by HelloFace
+**Powered by HelloFace**
