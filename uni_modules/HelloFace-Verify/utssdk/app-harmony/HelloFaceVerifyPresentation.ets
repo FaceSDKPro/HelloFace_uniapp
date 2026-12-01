@@ -11,30 +11,6 @@ export class HelloFaceVerifyPresentation {
     static readonly colorOuterRing: string = "#DCE6F4";
     static readonly colorButtonBorder: string = "#DCE5F1";
     static readonly colorDivider: string = "#E5EBF3";
-    static readonly enrollHeading: string = "人脸录入";
-    static readonly verifyHeading: string = "身份验证";
-    static readonly backLabel: string = "返回";
-    static readonly photoLabel: string = "已采集的人脸照片";
-    static readonly preparingTitle: string = "正在准备相机";
-    static readonly liveTitle: string = "请正对屏幕";
-    static readonly confirmPhase: string = "第二步 · 确认保存";
-    static readonly actionPhase: string = "动作验证";
-    static readonly tipCenter: string = "人脸居中";
-    static readonly tipLight: string = "光线均匀";
-    static readonly tipClear: string = "面部无遮挡";
-    static readonly retake: string = "重新采集";
-    static readonly confirm: string = "确认录入";
-    static readonly missingTitle: string = "未能生成预览";
-    static readonly missingDetail: string = "请重新采集后再确认";
-    static readonly confirmTitle: string = "请确认人脸照片";
-    static readonly confirmDetail: string = "照片清晰且为本人，即可确认录入";
-    static readonly savingTitle: string = "正在保存人脸基准";
-    static readonly savingDetail: string = "即将完成，请稍候";
-    static readonly savingButton: string = "正在保存…";
-    static readonly actionFallback: string = "请按提示完成动作";
-    static readonly cancelCapture: string = "取消录入";
-    static readonly livenessHeading: string = "活体检测";
-    static readonly countdownSuffix: string = "秒";
     static readonly sideInset: number = 24;
     static readonly headerInset: number = 8;
     static readonly backInset: number = 12;
@@ -86,32 +62,72 @@ export class HelloFaceVerifyPresentation {
     static readonly disabledAlpha: number = 0.55;
     static readonly dialogScrimAlpha: number = 0.62;
 
-    static guidance(stage: string, action: string | undefined): string {
+    static isWarning(stage: string): boolean { return ["MULTIPLE_FACES", "FACE_TOO_SMALL", "FACE_NOT_FRONTAL"].includes(stage); }
+}
+
+export class HelloFaceVerifyStrings {
+    private readonly language: string;
+    constructor(languageTag: string) {
+        this.language = languageTag.toLowerCase().split(/[-_]/)[0];
+    }
+    private localized(zh: string, en: string, id: string): string {
+        switch (this.language) {
+            case "zh": return zh;
+            case "id":
+            case "in": return id;
+            default: return en;
+        }
+    }
+
+    get voiceLocale(): string { return this.localized("zh-CN", "en-US", "id-ID"); }
+    get enrollHeading(): string { return this.localized("人脸录入", "Face enrollment", "Pendaftaran wajah"); }
+    get verifyHeading(): string { return this.localized("身份验证", "Identity verification", "Verifikasi identitas"); }
+    get backLabel(): string { return this.localized("返回", "Back", "Kembali"); }
+    get photoLabel(): string { return this.localized("已采集的人脸照片", "Captured face photo", "Foto wajah yang diambil"); }
+    get preparingTitle(): string { return this.localized("正在准备相机", "Preparing camera", "Menyiapkan kamera"); }
+    get liveTitle(): string { return this.localized("请正对屏幕", "Face the screen", "Hadap lurus ke layar"); }
+    get confirmPhase(): string { return this.localized("第二步 · 确认保存", "Step 2 · Confirm", "Langkah 2 · Konfirmasi"); }
+    get actionPhase(): string { return this.localized("动作验证", "Motion check", "Cek gerakan"); }
+    get tipCenter(): string { return this.localized("人脸居中", "Center your face", "Wajah di tengah"); }
+    get tipLight(): string { return this.localized("光线均匀", "Use even light", "Cahaya merata"); }
+    get tipClear(): string { return this.localized("面部无遮挡", "Face uncovered", "Wajah tidak tertutup"); }
+    get retake(): string { return this.localized("重新采集", "Retake", "Ambil ulang"); }
+    get confirm(): string { return this.localized("确认录入", "Save", "Simpan"); }
+    get missingTitle(): string { return this.localized("未能生成预览", "No preview", "Pratinjau gagal"); }
+    get missingDetail(): string { return this.localized("请重新采集后再确认", "Retake the photo to continue.", "Ambil foto ulang untuk melanjutkan."); }
+    get confirmTitle(): string { return this.localized("请确认人脸照片", "Review face photo", "Periksa foto wajah"); }
+    get confirmDetail(): string { return this.localized("照片清晰且为本人，即可确认录入", "Save if the photo clearly shows your face.", "Simpan jika foto wajah Anda jelas."); }
+    get savingTitle(): string { return this.localized("正在保存人脸基准", "Saving face data", "Menyimpan data wajah"); }
+    get savingDetail(): string { return this.localized("即将完成，请稍候", "Almost done. Please wait.", "Hampir selesai. Mohon tunggu."); }
+    get savingButton(): string { return this.localized("正在保存…", "Saving…", "Menyimpan…"); }
+    get actionFallback(): string { return this.localized("请按提示完成动作", "Follow the directions", "Ikuti petunjuk gerakan"); }
+    get cancelCapture(): string { return this.localized("取消录入", "Cancel enrollment", "Batalkan pendaftaran"); }
+    get livenessHeading(): string { return this.localized("活体检测", "Liveness check", "Cek keaslian wajah"); }
+    get countdownSuffix(): string { return this.localized("秒", " s", " dtk"); }
+
+    guidance(stage: string, action: string | undefined): string {
         if (stage === 'PERFORM_ACTION') {
             switch (action) {
-                case "blink": return "请眨眨眼";
-                case "openMouth": return "请张张嘴";
-                case "shakeHead": return "请左右摇头";
-                case "nodHead": return "请缓慢点头";
-                default: return HelloFaceVerifyPresentation.actionFallback;
+                case "blink": return this.localized("请眨眨眼", "Blink your eyes", "Kedipkan mata");
+                case "openMouth": return this.localized("请张张嘴", "Open your mouth", "Buka mulut");
+                case "shakeHead": return this.localized("请左右摇头", "Shake your head", "Gelengkan kepala");
+                case "nodHead": return this.localized("请缓慢点头", "Nod slowly", "Angguk perlahan");
+                default: return this.actionFallback;
             }
         }
         switch (stage) {
-            case "MULTIPLE_FACES": return "请保持画面中只有一人";
-            case "FACE_TOO_SMALL": return "请靠近一些";
-            default: return HelloFaceVerifyPresentation.liveTitle;
+            case "MULTIPLE_FACES": return this.localized("请保持画面中只有一人", "One person in view", "Satu orang saja di kamera");
+            case "FACE_TOO_SMALL": return this.localized("请靠近一些", "Move a little closer", "Mendekat sedikit");
+            default: return this.liveTitle;
         }
     }
-    static speechGuidance(stage: string, action: string | undefined): string | undefined {
+    speechGuidance(stage: string, action: string | undefined): string | undefined {
         if (stage === "PERFORM_ACTION" && (action === undefined || !["blink", "openMouth", "shakeHead", "nodHead"].includes(action))) return undefined;
         if (stage !== "PERFORM_ACTION" && !["WAITING_FOR_FACE", "MULTIPLE_FACES", "FACE_TOO_SMALL", "FACE_NOT_FRONTAL", "FACE_FORWARD", "HOLD_STILL"].includes(stage)) return undefined;
-        return HelloFaceVerifyPresentation.guidance(stage, action);
+        return this.guidance(stage, action);
     }
-    static phase(stage: string, step: number, count: number): string {
-        if (stage === "PERFORM_ACTION" && count > 0) return `${HelloFaceVerifyPresentation.actionPhase} · ${step}/${count}`;
+    phase(stage: string, step: number, count: number): string {
+        if (stage === "PERFORM_ACTION" && count > 0) return `${this.actionPhase} · ${step}/${count}`;
         return "";
-    }
-    static isWarning(stage: string): boolean {
-        return ["MULTIPLE_FACES", "FACE_TOO_SMALL", "FACE_NOT_FRONTAL"].includes(stage);
     }
 }

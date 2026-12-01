@@ -3,13 +3,14 @@ import { util } from '@kit.ArkTS';
 import { camera } from '@kit.CameraKit';
 import { image } from '@kit.ImageKit';
 import { systemDateTime } from '@kit.BasicServicesKit';
+import { i18n } from '@kit.LocalizationKit';
 import { ComponentContent, window, display, promptAction, ImmersiveMode } from '@kit.ArkUI';
 import { HiFaceSdk, FaceRequest, FaceFlowListener, FaceFlowProgress, FaceFlowResult,
   FaceFlowStage, FaceFlowOutcome, FaceAction, HiFaceError, HiFaceErrorCode,
   FaceVerificationConfig, FaceLivenessConfig, Yuv420Frame, YuvPlane, YuvColorRange, YuvColorMatrix } from 'hiface';
 import { BridgeError, FaceParams, NativeData, envelope, errorEnvelope, unwrap } from './BridgeTypes';
 import { ReferenceStore } from './ReferenceStore';
-import { HelloFaceVerifyPresentation as UI } from './HelloFaceVerifyPresentation';
+import { HelloFaceVerifyPresentation as UI, HelloFaceVerifyStrings } from './HelloFaceVerifyPresentation';
 import { HelloFaceVerifySpeech } from './HelloFaceVerifySpeech';
 
 const CAMERA_BACKGROUND: string = UI.colorBackground;
@@ -23,12 +24,13 @@ const CAPTURE_PROGRESS_INTERVAL_MILLIS: number = 33;
 interface DialogParams { flow: CameraFlow; }
 
 @Builder
-function cameraDialog(params: DialogParams) { FaceCameraDialog({ flow: params.flow }); }
+function cameraDialog(params: DialogParams) { FaceCameraDialog({ flow: params.flow, strings: params.flow.strings }); }
 
 @Component
 struct FaceCameraDialog {
   flow: CameraFlow | undefined = undefined;
-  @State guidance: string = UI.liveTitle;
+  strings: HelloFaceVerifyStrings = new HelloFaceVerifyStrings('en');
+  @State guidance: string = '';
   @State phase: string = '';
   @State warning: boolean = false;
   @State captured: boolean = false;
@@ -56,6 +58,7 @@ struct FaceCameraDialog {
 
   aboutToAppear(): void {
     this.visible = true;
+    this.guidance = this.strings.liveTitle;
     const flow = this.flow;
     if (flow === undefined) return;
     this.safeTop = flow.safeTop; this.safeBottom = flow.safeBottom;
@@ -64,8 +67,8 @@ struct FaceCameraDialog {
     flow.onPreviewSize = (width: number, height: number): void => { this.previewRatio = width / height; };
     flow.onStatus = (stage: string, action: string | undefined, step: number, count: number): void => {
       if (!this.visible || this.captured) return;
-      this.guidance = UI.guidance(stage, action);
-      this.phase = UI.phase(stage, step, count);
+      this.guidance = this.strings.guidance(stage, action);
+      this.phase = this.strings.phase(stage, step, count);
       this.warning = UI.isWarning(stage);
       this.updateCaptureProgress(stage);
       this.updateActionCountdown(stage, action, count);
@@ -75,8 +78,8 @@ struct FaceCameraDialog {
       if (!this.visible) return;
       this.resetCaptureProgress(); this.resetActionCountdown();
       this.photo = value; this.captured = ready; this.saving = false; this.warning = false;
-      this.guidance = ready ? (value === undefined ? UI.missingTitle : UI.confirmTitle) : UI.liveTitle;
-      this.phase = ready ? UI.confirmPhase : '';
+      this.guidance = ready ? (value === undefined ? this.strings.missingTitle : this.strings.confirmTitle) : this.strings.liveTitle;
+      this.phase = ready ? this.strings.confirmPhase : '';
       this.drawMask();
     };
   }
@@ -149,7 +152,7 @@ struct FaceCameraDialog {
     if (!this.visible || this.captured || this.actionDeadline < 0) { this.resetActionCountdown(); return; }
     const remaining = Math.max(0, this.actionDeadline - systemDateTime.getUptime(systemDateTime.TimeType.STARTUP));
     this.actionProgress = Math.min(1, remaining / this.actionDuration);
-    this.phase = `${this.actionPhase} · ${Math.ceil(remaining / 1000)}${UI.countdownSuffix}`;
+    this.phase = `${this.actionPhase} · ${Math.ceil(remaining / 1000)}${this.strings.countdownSuffix}`;
     this.drawMask();
     // 归零后不伪造超时或通过，继续等待 SDK 的真实结果。
     if (remaining <= 0 && this.actionTimer >= 0) { clearInterval(this.actionTimer); this.actionTimer = -1; }
@@ -188,7 +191,7 @@ struct FaceCameraDialog {
       .width(this.confirmationPhotoSide()).height(this.confirmationPhotoSide())
       .borderRadius(UI.dialogPhotoRadius).clip(true)
       .scale({ x: this.flow?.isFrontCamera() === false ? 1 : -1, y: 1 })
-      .accessibilityText(UI.photoLabel)
+      .accessibilityText(this.strings.photoLabel)
       .onDisAppear((): void => { this.flow?.releasePreview(photo); })
   }
   private confirmationWidth(): number {
@@ -210,30 +213,31 @@ struct FaceCameraDialog {
       Column().width('100%').height('100%').backgroundColor(Color.Black).opacity(UI.dialogScrimAlpha).onClick((): void => {})
       Column({ space: UI.dialogGap }) {
         Row() {
-          Text(this.saving ? UI.savingTitle : (this.photo === undefined ? UI.missingTitle : UI.confirmTitle))
+          Text(this.saving ? this.strings.savingTitle : (this.photo === undefined ? this.strings.missingTitle : this.strings.confirmTitle))
             .fontSize(UI.fontDialogHeading).fontWeight(FontWeight.Medium).fontColor(CAMERA_INK).layoutWeight(1).maxLines(2)
             .textAlign(TextAlign.Start)
           Button('×', { type: ButtonType.Normal }).width(UI.dialogCloseSize).height(UI.dialogCloseSize)
             .padding(0)
-            .fontSize(UI.fontDialogClose).fontColor(CAMERA_INK).backgroundColor(Color.Transparent).accessibilityText(UI.cancelCapture)
+            .fontSize(UI.fontDialogClose).fontColor(CAMERA_INK).backgroundColor(Color.Transparent).accessibilityText(this.strings.cancelCapture)
             .enabled(!this.saving).opacity(this.saving ? UI.disabledAlpha : 1)
             .onClick((): void => { this.flow?.cancel(); })
         }.width('100%').height(UI.dialogHeadingHeight)
         Scroll() {
           Column({ space: UI.dialogGap }) {
             if (this.photo !== undefined) { this.CapturePhoto(this.photo) }
-            Text(this.saving ? UI.savingDetail : (this.photo === undefined ? UI.missingDetail : UI.confirmDetail))
+            Text(this.saving ? this.strings.savingDetail : (this.photo === undefined ? this.strings.missingDetail : this.strings.confirmDetail))
               .fontSize(UI.fontDetail).fontColor(CAMERA_MUTED).textAlign(TextAlign.Center).width('100%').height(UI.detailHeight).maxLines(2)
           }.width('100%')
         }.width('100%').height(this.confirmationBodyHeight()).scrollBar(BarState.Auto)
         Row({ space: UI.buttonGap }) {
-          Button(UI.retake, { type: ButtonType.Normal }).layoutWeight(1).height(UI.buttonHeight)
+          Button(this.strings.retake, { type: ButtonType.Normal }).layoutWeight(1).height(UI.buttonHeight)
+            .padding(0)
             .fontSize(UI.fontButton).fontWeight(FontWeight.Medium).fontColor(CAMERA_INK).backgroundColor(Color.White)
             .border({ width: UI.borderWidth, color: UI.colorButtonBorder })
             .borderRadius(UI.buttonRadius)
             .enabled(!this.saving).opacity(this.saving ? UI.disabledAlpha : 1).onClick((): void => { this.flow?.retake(); })
-          Button(this.saving ? UI.savingButton : UI.confirm, { type: ButtonType.Normal }).layoutWeight(1)
-            .height(UI.buttonHeight).borderRadius(UI.buttonRadius).fontSize(UI.fontButton).fontWeight(FontWeight.Medium)
+          Button(this.saving ? this.strings.savingButton : this.strings.confirm, { type: ButtonType.Normal }).layoutWeight(1)
+            .height(UI.buttonHeight).padding(0).borderRadius(UI.buttonRadius).fontSize(UI.fontButton).fontWeight(FontWeight.Medium)
             .fontColor(Color.White).backgroundColor(CAMERA_BLUE).enabled(!this.saving && this.photo !== undefined)
             .opacity(this.saving || this.photo === undefined ? UI.disabledAlpha : 1)
             .onClick((): void => { this.saving = true; this.flow?.confirm(); })
@@ -262,13 +266,13 @@ struct FaceCameraDialog {
           .translate({ y: -1 })
       }.width(UI.backSize).height(UI.backSize).padding(0)
         .fontColor(CAMERA_INK).backgroundColor(Color.Transparent).borderRadius(UI.backSize / 2)
-        .position({ x: this.safeLeft + UI.backInset, y: this.safeTop + UI.headerInset }).accessibilityText(UI.backLabel)
+        .position({ x: this.safeLeft + UI.backInset, y: this.safeTop + UI.headerInset }).accessibilityText(this.strings.backLabel)
         .opacity(this.saving ? UI.disabledAlpha : 1).enabled(!this.saving).onClick((): void => { this.flow?.cancel(); })
-      Text(this.flow?.isEnrollment() === true ? UI.enrollHeading : (this.flow?.isLiveness() === true ? UI.livenessHeading : UI.verifyHeading)).fontSize(UI.fontHeading).fontWeight(FontWeight.Medium)
+      Text(this.flow?.isEnrollment() === true ? this.strings.enrollHeading : (this.flow?.isLiveness() === true ? this.strings.livenessHeading : this.strings.verifyHeading)).fontSize(UI.fontHeading).fontWeight(FontWeight.Medium)
         .fontColor(CAMERA_INK).textAlign(TextAlign.Start).maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
         .width(Math.max(0, this.contentLeft() + this.contentWidth() - this.headingLeft())).height(UI.backSize)
         .position({ x: this.headingLeft(), y: this.safeTop + UI.headerInset })
-      Text(this.saving ? UI.savingTitle : this.guidance).fontSize(UI.fontTitle).fontWeight(FontWeight.Medium).fontColor(CAMERA_INK)
+      Text(this.saving ? this.strings.savingTitle : this.guidance).fontSize(UI.fontTitle).fontWeight(FontWeight.Medium).fontColor(CAMERA_INK)
         .textAlign(TextAlign.Center).maxLines(2).width(this.contentWidth()).height(UI.titleHeight)
         .position({ x: this.contentLeft(), y: this.titleY() })
       if (this.phase.length > 0) {
@@ -278,11 +282,11 @@ struct FaceCameraDialog {
       }
       if (!this.captured) {
         Row() {
-          Text(UI.tipCenter).fontSize(UI.fontTip).fontColor(CAMERA_INK).textAlign(TextAlign.Center).layoutWeight(1)
+          Text(this.strings.tipCenter).fontSize(UI.fontTip).fontColor(CAMERA_INK).textAlign(TextAlign.Center).layoutWeight(1)
           Divider().vertical(true).height(UI.dividerHeight).color(UI.colorDivider)
-          Text(UI.tipLight).fontSize(UI.fontTip).fontColor(CAMERA_INK).textAlign(TextAlign.Center).layoutWeight(1)
+          Text(this.strings.tipLight).fontSize(UI.fontTip).fontColor(CAMERA_INK).textAlign(TextAlign.Center).layoutWeight(1)
           Divider().vertical(true).height(UI.dividerHeight).color(UI.colorDivider)
-          Text(UI.tipClear).fontSize(UI.fontTip).fontColor(CAMERA_INK).textAlign(TextAlign.Center).layoutWeight(1)
+          Text(this.strings.tipClear).fontSize(UI.fontTip).fontColor(CAMERA_INK).textAlign(TextAlign.Center).layoutWeight(1)
         }.backgroundColor(Color.White).borderRadius(UI.tipsRadius).width(this.contentWidth()).height(UI.tipsHeight)
           .position({ x: this.contentLeft(), y: this.phaseY() + UI.tipsOffset })
       }
@@ -297,6 +301,7 @@ struct FaceCameraDialog {
 }
 
 export class CameraFlow {
+  readonly strings: HelloFaceVerifyStrings = new HelloFaceVerifyStrings(i18n.System.getSystemLanguage());
   private readonly context: common.UIAbilityContext;
   private readonly mainWindow: window.Window;
   private readonly sdk: HiFaceSdk;
@@ -356,7 +361,7 @@ export class CameraFlow {
   open(): void {
     try {
       HelloFaceVerifySpeech.stopFinishingPrompt();
-      if (!this.isEnrollment()) this.speech = new HelloFaceVerifySpeech();
+      if (!this.isEnrollment()) this.speech = new HelloFaceVerifySpeech(this.strings.voiceLocale);
       this.mainWindow.on('windowEvent', this.visibility);
       const ui = this.mainWindow.getUIContext();
       const properties = this.mainWindow.getWindowProperties();
@@ -529,7 +534,7 @@ export class CameraFlow {
     }
     const stage = FaceFlowStage[value.stage];
     this.onStatus(stage, action, value.stepNumber, value.stepCount);
-    this.speech?.update(UI.speechGuidance(stage, action), stage === 'PERFORM_ACTION' ? value.stepNumber : 0);
+    this.speech?.update(this.strings.speechGuidance(stage, action), stage === 'PERFORM_ACTION' ? value.stepNumber : 0);
     this.progressCallback(envelope('progress', 'OK', '', { stage: stage, action: action,
       stepNumber: value.stepNumber, stepCount: value.stepCount }));
   }

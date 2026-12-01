@@ -3,7 +3,8 @@ import AVFoundation
 @MainActor
 final class HelloFaceVerifySpeech: NSObject, AVSpeechSynthesizerDelegate {
     private static var finishingPrompt: HelloFaceVerifySpeech?
-    private lazy var voice = AVSpeechSynthesisVoice(language: "zh-CN")
+    private let voiceLocale: String
+    private lazy var voice = AVSpeechSynthesisVoice(language: voiceLocale)
     private lazy var synthesizer: AVSpeechSynthesizer = {
         let synthesizer = AVSpeechSynthesizer()
         synthesizer.usesApplicationAudioSession = false
@@ -15,7 +16,8 @@ final class HelloFaceVerifySpeech: NSObject, AVSpeechSynthesizerDelegate {
     private var utterance: AVSpeechUtterance?
     private var started = false
 
-    override init() {
+    init(voiceLocale: String) {
+        self.voiceLocale = voiceLocale
         super.init()
         Self.stopFinishingPrompt()
     }

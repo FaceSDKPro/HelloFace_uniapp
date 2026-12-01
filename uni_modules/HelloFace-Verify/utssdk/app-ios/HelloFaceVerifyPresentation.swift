@@ -13,30 +13,6 @@ enum HelloFaceVerifyPresentation {
     static let colorOuterRing = UIColor(red: 220.0/255, green: 230.0/255, blue: 244.0/255, alpha: 1)
     static let colorButtonBorder = UIColor(red: 220.0/255, green: 229.0/255, blue: 241.0/255, alpha: 1)
     static let colorDivider = UIColor(red: 229.0/255, green: 235.0/255, blue: 243.0/255, alpha: 1)
-    static let enrollHeading = "人脸录入"
-    static let verifyHeading = "身份验证"
-    static let backLabel = "返回"
-    static let photoLabel = "已采集的人脸照片"
-    static let preparingTitle = "正在准备相机"
-    static let liveTitle = "请正对屏幕"
-    static let confirmPhase = "第二步 · 确认保存"
-    static let actionPhase = "动作验证"
-    static let tipCenter = "人脸居中"
-    static let tipLight = "光线均匀"
-    static let tipClear = "面部无遮挡"
-    static let retake = "重新采集"
-    static let confirm = "确认录入"
-    static let missingTitle = "未能生成预览"
-    static let missingDetail = "请重新采集后再确认"
-    static let confirmTitle = "请确认人脸照片"
-    static let confirmDetail = "照片清晰且为本人，即可确认录入"
-    static let savingTitle = "正在保存人脸基准"
-    static let savingDetail = "即将完成，请稍候"
-    static let savingButton = "正在保存…"
-    static let actionFallback = "请按提示完成动作"
-    static let cancelCapture = "取消录入"
-    static let livenessHeading = "活体检测"
-    static let countdownSuffix = "秒"
     static let sideInset: CGFloat = 24
     static let headerInset: CGFloat = 8
     static let backInset: CGFloat = 12
@@ -88,32 +64,71 @@ enum HelloFaceVerifyPresentation {
     static let disabledAlpha: CGFloat = 0.55
     static let dialogScrimAlpha: CGFloat = 0.62
 
-    static func guidance(stage: String, action: String?) -> String {
+    static func isWarning(stage: String) -> Bool { ["MULTIPLE_FACES", "FACE_TOO_SMALL", "FACE_NOT_FRONTAL"].contains(stage) }
+}
+
+struct HelloFaceVerifyStrings {
+    private let language: String
+    init(_ languageTag: String) {
+        language = String(languageTag.lowercased().split(whereSeparator: { $0 == "-" || $0 == "_" }).first ?? "")
+    }
+    private func localized(_ zh: String, _ en: String, _ id: String) -> String {
+        switch language {
+        case "zh": return zh
+        case "id", "in": return id
+        default: return en
+        }
+    }
+
+    var voiceLocale: String { localized("zh-CN", "en-US", "id-ID") }
+    var enrollHeading: String { localized("人脸录入", "Face enrollment", "Pendaftaran wajah") }
+    var verifyHeading: String { localized("身份验证", "Identity verification", "Verifikasi identitas") }
+    var backLabel: String { localized("返回", "Back", "Kembali") }
+    var photoLabel: String { localized("已采集的人脸照片", "Captured face photo", "Foto wajah yang diambil") }
+    var preparingTitle: String { localized("正在准备相机", "Preparing camera", "Menyiapkan kamera") }
+    var liveTitle: String { localized("请正对屏幕", "Face the screen", "Hadap lurus ke layar") }
+    var confirmPhase: String { localized("第二步 · 确认保存", "Step 2 · Confirm", "Langkah 2 · Konfirmasi") }
+    var actionPhase: String { localized("动作验证", "Motion check", "Cek gerakan") }
+    var tipCenter: String { localized("人脸居中", "Center your face", "Wajah di tengah") }
+    var tipLight: String { localized("光线均匀", "Use even light", "Cahaya merata") }
+    var tipClear: String { localized("面部无遮挡", "Face uncovered", "Wajah tidak tertutup") }
+    var retake: String { localized("重新采集", "Retake", "Ambil ulang") }
+    var confirm: String { localized("确认录入", "Save", "Simpan") }
+    var missingTitle: String { localized("未能生成预览", "No preview", "Pratinjau gagal") }
+    var missingDetail: String { localized("请重新采集后再确认", "Retake the photo to continue.", "Ambil foto ulang untuk melanjutkan.") }
+    var confirmTitle: String { localized("请确认人脸照片", "Review face photo", "Periksa foto wajah") }
+    var confirmDetail: String { localized("照片清晰且为本人，即可确认录入", "Save if the photo clearly shows your face.", "Simpan jika foto wajah Anda jelas.") }
+    var savingTitle: String { localized("正在保存人脸基准", "Saving face data", "Menyimpan data wajah") }
+    var savingDetail: String { localized("即将完成，请稍候", "Almost done. Please wait.", "Hampir selesai. Mohon tunggu.") }
+    var savingButton: String { localized("正在保存…", "Saving…", "Menyimpan…") }
+    var actionFallback: String { localized("请按提示完成动作", "Follow the directions", "Ikuti petunjuk gerakan") }
+    var cancelCapture: String { localized("取消录入", "Cancel enrollment", "Batalkan pendaftaran") }
+    var livenessHeading: String { localized("活体检测", "Liveness check", "Cek keaslian wajah") }
+    var countdownSuffix: String { localized("秒", " s", " dtk") }
+
+    func guidance(stage: String, action: String?) -> String {
         if stage == "PERFORM_ACTION" {
             switch action {
-            case "blink": return "请眨眨眼"
-            case "openMouth": return "请张张嘴"
-            case "shakeHead": return "请左右摇头"
-            case "nodHead": return "请缓慢点头"
+            case "blink": return localized("请眨眨眼", "Blink your eyes", "Kedipkan mata")
+            case "openMouth": return localized("请张张嘴", "Open your mouth", "Buka mulut")
+            case "shakeHead": return localized("请左右摇头", "Shake your head", "Gelengkan kepala")
+            case "nodHead": return localized("请缓慢点头", "Nod slowly", "Angguk perlahan")
             default: return actionFallback
             }
         }
         switch stage {
-        case "MULTIPLE_FACES": return "请保持画面中只有一人"
-        case "FACE_TOO_SMALL": return "请靠近一些"
+        case "MULTIPLE_FACES": return localized("请保持画面中只有一人", "One person in view", "Satu orang saja di kamera")
+        case "FACE_TOO_SMALL": return localized("请靠近一些", "Move a little closer", "Mendekat sedikit")
         default: return liveTitle
         }
     }
-    static func speechGuidance(stage: String, action: String?) -> String? {
+    func speechGuidance(stage: String, action: String?) -> String? {
         if stage == "PERFORM_ACTION" { guard let action, ["blink", "openMouth", "shakeHead", "nodHead"].contains(action) else { return nil } }
         else if !["WAITING_FOR_FACE", "MULTIPLE_FACES", "FACE_TOO_SMALL", "FACE_NOT_FRONTAL", "FACE_FORWARD", "HOLD_STILL"].contains(stage) { return nil }
         return guidance(stage: stage, action: action)
     }
-    static func phase(stage: String, step: Int, count: Int) -> String {
+    func phase(stage: String, step: Int, count: Int) -> String {
         if stage == "PERFORM_ACTION" && count > 0 { return "\(actionPhase) · \(step)/\(count)" }
         return ""
-    }
-    static func isWarning(stage: String) -> Bool {
-        return ["MULTIPLE_FACES", "FACE_TOO_SMALL", "FACE_NOT_FRONTAL"].contains(stage)
     }
 }

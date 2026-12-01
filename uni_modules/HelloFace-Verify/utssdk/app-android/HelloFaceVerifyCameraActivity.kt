@@ -2,6 +2,7 @@ package uts.sdk.modules.HelloFaceVerify
 
 import android.Manifest
 import android.content.pm.PackageManager
+import android.content.res.Resources
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.Matrix
@@ -26,6 +27,7 @@ import androidx.camera.core.resolutionselector.ResolutionStrategy
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 import androidx.core.content.ContextCompat
+import androidx.core.os.ConfigurationCompat
 import com.hiface.sdk.HiFaceSdk
 import com.hiface.sdk.capture.FaceCaptureListener
 import com.hiface.sdk.capture.FaceCaptureResult
@@ -50,6 +52,7 @@ class HelloFaceVerifyCameraActivity : ComponentActivity() {
     private lateinit var current: CameraJob
     private lateinit var preview: PreviewView
     private lateinit var screen: HelloFaceVerifyCameraView
+    private lateinit var strings: HelloFaceVerifyStrings
     private var sdk: HiFaceSdk? = null
     private var request: FaceRequest? = null
     private var provider: ProcessCameraProvider? = null
@@ -93,7 +96,9 @@ class HelloFaceVerifyCameraActivity : ComponentActivity() {
             statusBarStyle = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.light(Color.TRANSPARENT, HelloFaceVerifyPresentation.colorInk)
         )
-        screen = HelloFaceVerifyCameraView(this, current.method == "enrollFace",
+        val systemLocale = ConfigurationCompat.getLocales(Resources.getSystem().configuration)[0]
+        strings = HelloFaceVerifyStrings(systemLocale?.toLanguageTag().orEmpty())
+        screen = HelloFaceVerifyCameraView(this, strings, current.method == "enrollFace",
             { fail("CANCELLED", "Face operation cancelled") }, { retake() }, { confirm() }, liveness = current.method == "detectLiveness",
             actionTimeoutMs = current.params.optLong("actionTimeoutMs", 3000))
         preview = screen.preview
@@ -147,7 +152,7 @@ class HelloFaceVerifyCameraActivity : ComponentActivity() {
     }
     private fun begin() {
         if (!active()) return
-        if (current.method != "enrollFace" && speech == null) speech = HelloFaceVerifySpeech(this, resumed)
+        if (current.method != "enrollFace" && speech == null) speech = HelloFaceVerifySpeech(this, resumed, strings.voiceLocale)
         val attempt = ++generation
         try {
             val instance = HiFaceSdk.builder(this).lifecycleOwner(this).build()
@@ -253,7 +258,7 @@ class HelloFaceVerifyCameraActivity : ComponentActivity() {
         val action = progress.action?.let { actionName(it) }
         val stage = progress.stage.name
         screen.showProgress(stage, action, progress.stepNumber, progress.stepCount)
-        speech?.update(HelloFaceVerifyPresentation.speechGuidance(stage, action),
+        speech?.update(strings.speechGuidance(stage, action),
             if (stage == "PERFORM_ACTION") progress.stepNumber else 0)
         HelloFaceVerifyNative.progress(jobID, JSONObject().put("stage", stage).put("action", action ?: JSONObject.NULL)
             .put("stepNumber", progress.stepNumber).put("stepCount", progress.stepCount))

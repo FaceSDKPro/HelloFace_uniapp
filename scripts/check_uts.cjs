@@ -13,13 +13,21 @@ async function main() {
     ['Swift', 'app-ios', 'swift', 'HelloFaceVerify'],
     ['ArkTS', 'app-harmony', 'ets', 'HelloFaceVerify']
   ]) {
+    const outDir = path.join(output, platform)
     const result = await compiler['bundle' + target]({ hbxVersion: '5.34',
       input: { root, filename: path.join(root, 'uni_modules/HelloFace-Verify/utssdk', platform, 'index.uts'),
         paths: {}, externals: ['./HelloFaceVerifyNative.ets'] },
-      output: { outDir: path.join(output, platform), package: packageName, extname: extension,
+      output: { outDir, package: packageName, extname: extension,
         isPlugin: true, isApp: true } })
     if (result.error) throw result.error
     if (!result.filename) throw new Error(target + ' produced no output')
+    if (target === 'Swift') {
+      const source = fs.readFileSync(path.resolve(outDir, result.filename), 'utf8')
+      // The iOS UTS runtime can resolve a comparison with false to an NSNumber overload.
+      if (!/func resultCode\([^)]*\)\s*->\s*FaceCode\s*\{\s*if\s*\(\s*passed\s*\)\s*\{\s*return\s+0\b/.test(source)) {
+        throw new Error('Swift resultCode must use a direct Bool branch for a passed verdict.')
+      }
+    }
     console.log('PASS UTS -> ' + target)
   }
   console.log('Generated sources: ' + output)

@@ -41,7 +41,7 @@ npm run dev:prepare
 
 市场完整示例已包含两套 Demo 的插件、SDK 和运行资源，分别用 HBuilderX 打开根目录或 `demo-uni-app-x` 即可，无需执行 SDK 下载或示例同步命令。源码版手动准备 uni-app x 示例时，将根目录的 `uni_modules/HelloFace-Verify`、`app-icons`、`demo`、`static` 和 `harmony-configs` 下的 `entry`、`AppScope` 复制到 `demo-uni-app-x` 的对应位置。签名资料在各自宿主中配置。
 
-SDK 更新后要重建原生基座/HAP，不能仅刷新页面。Android 0.8.15 的后端库为 `libhiface_opencv.so`，与 `libhiface_core.so` 一同打包；校验工具从锁定 AAR 读取完整库清单和字节哈希，不再固定检查旧版 ncnn 库名。新基座的两个 ABI、未压缩模型和 16KB 静态对齐均需通过检查。
+SDK 更新后要重建原生基座/HAP，不能仅刷新页面。Android 0.8.17 的后端库为 `libhiface_opencv.so`，与 `libhiface_core.so` 一同打包；校验工具从锁定 AAR 读取完整库清单和字节哈希。新基座的两个 ABI、未压缩模型和 16KB 静态对齐均需通过检查。
 
 要运行哪个示例：
 
@@ -101,7 +101,7 @@ Vue 默认由 App 进程替换页面资源，相同基座会自动跳过安装�
 本插件的额外要求：
 
 - 最低 Android API 23，ABI 为 `arm64-v8a` / `armeabi-v7a`。
-- `hiface-0.8.15.aar` 位于插件的 `utssdk/app-android/libs`。
+- `hiface-0.8.17.aar` 位于插件的 `utssdk/app-android/libs`。
 - 宿主应用模块必须配置模型不压缩，供原生 SDK 映射读取：
 
 ```groovy
@@ -150,7 +150,7 @@ HBuilderX 官方鸿蒙流程在本机调用 DevEco 工具链完成构建，不�
 
 1. 安装并在 HBuilderX 中配置 DevEco Studio。当前上游 SDK 使用 DevEco Studio 26，最低运行 API 20，ARM64。
 2. 在目标示例中配置自己的 AppID、鸿蒙 Bundle Name 和签名。
-3. 确认插件 `utssdk/app-harmony/libs/hiface-0.8.15.har` 已安装，`config.json` 能解析该依赖；相机权限及原因字符串由插件 `module.json5` 和 `resources` 提供。
+3. 确认插件 `utssdk/app-harmony/libs/hiface-0.8.17.har` 已安装，`config.json` 能解析该依赖；相机权限及原因字符串由插件 `module.json5` 和 `resources` 提供。
 4. 在 HBuilderX 中选择鸿蒙真机运行；正式打包使用“发行 → App-Harmony-本地打包 → 生成安装包”，完成本地编译和签名。
 
 调试签名配置保存在各自工程的 `harmony-configs/build-profile.json5`，由应用所有者配置，已在 Git 和示例打包规则中排除。两套示例的最低鸿蒙版本均固定为 `6.0.0(20)`，以满足真实 HAR 的 API 20 要求。完整 App 和真人用例需在目标设备上验收。

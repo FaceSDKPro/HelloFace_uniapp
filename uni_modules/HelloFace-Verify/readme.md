@@ -77,7 +77,9 @@ function verify() {
 
 接口通过回调返回结果，不能直接 `await`。**是否通过以 `passed === true` 为准**，识别未通过仍会进入 `success`。页面应防重复点击、在 `complete` 收尾，离页时取消相机任务；删除基准前由业务确认。
 
-1:1 验证与独立活体的原生相机页会用系统中文语音播报位置和动作提示。关闭两种活体时，仅比对流程正常结束后，已经开始的提示最多续播 2 秒，结果按正常流程返回。取消、报错或相机任务退到后台时会停播；设备语音服务或离线音色不可用时，屏幕提示仍可操作。
+原生相机页随手机系统语言显示简体中文、英文或印尼语，其他语言使用英文。1:1 验证和独立活体会在设备有对应系统音色时播报位置与动作提示。鸿蒙支持中英文播报，印尼语仅显示屏幕提示。
+
+仅比对流程正常结束后，已开始的提示最多续播 2 秒，结果按正常流程返回。取消、报错或相机任务退到后台时会停播。设备语音服务或离线音色不可用时，仍可按屏幕提示操作。
 
 `verifyFace` 和 `detectLiveness` 的 `success` 返回可用的 SDK 结束帧 `frameJpegBase64`、`frameWidth`、`frameHeight`。未提供帧时三项均为 `null`。展示时可给 Base64 拼接 `data:image/jpeg;base64,` 前缀，并用 `<image mode="aspectFit">` 保留整帧。插件不保存图片；请避免记录完整结果对象。
 
@@ -142,7 +144,7 @@ detectLiveness({
 | iOS | iOS 15+；本地构建需兼容 Swift 6.1.2 的 Xcode（16.3+） |
 | HarmonyOS | API 20+，ARM64，DevEco Studio 26 |
 
-人脸采集需真机摄像头，Web、小程序不支持。当前插件 0.4.0，底层 SDK 0.8.15。
+人脸采集需真机摄像头，Web、小程序不支持。当前插件 0.4.1，底层 SDK 0.8.17。
 
 ## 常见问题
 
@@ -163,7 +165,8 @@ detectLiveness({
 ## 体验与联系
 
 - 🌍 **网站说明**：[HelloFace SDK](https://helloface.dev/)
+- 📱 **APK下载**：[下载体验 APK](https://www.pgyer.com/HelloFace)
 - 📧 **EMAIL**：[FaceAISDK.Service@gmail.com](mailto:FaceAISDK.Service@gmail.com)
-- 📱 **APK 下载**：[下载体验 APK](https://www.pgyer.com/HelloFace)
+- 📱 **微 信**：[FaceAIService](FaceAIService)
 
 Powered by HelloFace

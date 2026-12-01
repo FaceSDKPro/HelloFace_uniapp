@@ -1,8 +1,9 @@
 import { FaceCode, HelloFaceVerifyErrorCode } from './interface.uts'
 
 // 三端统一对外 code/msg；保留 outcome/sdkCode 供排查，不用分数或文案改写 SDK 判定。
-export function resultCode(passed: boolean | null, outcome: string | null): FaceCode {
-  if (passed != false) return 0
+export function resultCode(passed: boolean, outcome: string | null): FaceCode {
+  // 直接判断布尔值，避免 iOS 将与 false 的比较解析为 NSNumber 运算符。
+  if (passed) return 0
   if (outcome == 'NOT_MATCHED') return 201
   if (outcome == 'SPOOF_DETECTED') return 202
   if (outcome == 'NO_FACE_TIMEOUT') return 203

@@ -8,11 +8,12 @@ final class HelloFaceVerifyCameraController: UIViewController {
     private let reference: String?
     private let onProgress: ([String: Any]) -> Void
     private let completion: (String) -> Void
+    private let strings: HelloFaceVerifyStrings
     private var speech: HelloFaceVerifySpeech?
     private var pipeline: HelloFaceVerifyCameraPipeline?
     private var preview: AVCaptureVideoPreviewLayer?
     private var request: FaceRequest?
-    private lazy var screen = HelloFaceVerifyCameraView(enrollment: method == "enrollFace", liveness: method == "detectLiveness",
+    private lazy var screen = HelloFaceVerifyCameraView(strings: strings, enrollment: method == "enrollFace", liveness: method == "detectLiveness",
         actionTimeoutMs: (params["actionTimeoutMs"] as? NSNumber)?.int64Value ?? 3000)
     private var captured: FaceFlowResult?
     private var lifecycle = HelloFaceVerifyCameraLifecycle()
@@ -35,8 +36,10 @@ final class HelloFaceVerifyCameraController: UIViewController {
          progress: @escaping ([String: Any]) -> Void, completion: @escaping (String) -> Void) {
         self.method = method; self.params = params; self.reference = reference
         self.onProgress = progress; self.completion = completion
+        let strings = HelloFaceVerifyStrings(Locale.preferredLanguages.first ?? "")
+        self.strings = strings
         HelloFaceVerifySpeech.stopFinishingPrompt()
-        self.speech = method == "enrollFace" ? nil : HelloFaceVerifySpeech()
+        self.speech = method == "enrollFace" ? nil : HelloFaceVerifySpeech(voiceLocale: strings.voiceLocale)
         super.init(nibName: nil, bundle: nil)
     }
     required init?(coder: NSCoder) { fatalError("Use the designated initializer") }
@@ -194,7 +197,7 @@ final class HelloFaceVerifyCameraController: UIViewController {
         let action = value.action.map { Self.actionName($0) }
         let stage = Self.stageName(value.stage)
         screen.showProgress(stage: stage, action: action, step: Int(value.stepNumber), count: Int(value.stepCount))
-        speech?.update(HelloFaceVerifyPresentation.speechGuidance(stage: stage, action: action),
+        speech?.update(strings.speechGuidance(stage: stage, action: action),
                        actionStep: stage == "PERFORM_ACTION" ? Int(value.stepNumber) : 0)
         onProgress(["stage": stage, "action": action as Any? ?? NSNull(),
                     "stepNumber": value.stepNumber, "stepCount": value.stepCount])

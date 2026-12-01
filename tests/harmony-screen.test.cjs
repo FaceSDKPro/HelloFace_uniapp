@@ -25,6 +25,8 @@ function loadFlow(brightness = -1, keepScreenOn = false, method = 'enrollFace', 
     async setWindowBrightness(value) { changes.push(['brightness', value]) }
   }
   vm.runInNewContext(compiled, { exports,
+    i18n: { System: { getSystemLanguage: () => 'zh-Hans' } },
+    HelloFaceVerifyStrings: class { voiceLocale = 'zh-CN' },
     HelloFaceVerifySpeech: class {
       static stopFinishingPrompt() {}
       finishCurrentPrompt() { speech.push('finish') }

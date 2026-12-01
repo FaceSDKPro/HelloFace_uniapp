@@ -13,30 +13,6 @@ internal object HelloFaceVerifyPresentation {
     const val colorOuterRing: Int = -2300172
     const val colorButtonBorder: Int = -2300431
     const val colorDivider: Int = -1709069
-    const val enrollHeading: String = "人脸录入"
-    const val verifyHeading: String = "身份验证"
-    const val backLabel: String = "返回"
-    const val photoLabel: String = "已采集的人脸照片"
-    const val preparingTitle: String = "正在准备相机"
-    const val liveTitle: String = "请正对屏幕"
-    const val confirmPhase: String = "第二步 · 确认保存"
-    const val actionPhase: String = "动作验证"
-    const val tipCenter: String = "人脸居中"
-    const val tipLight: String = "光线均匀"
-    const val tipClear: String = "面部无遮挡"
-    const val retake: String = "重新采集"
-    const val confirm: String = "确认录入"
-    const val missingTitle: String = "未能生成预览"
-    const val missingDetail: String = "请重新采集后再确认"
-    const val confirmTitle: String = "请确认人脸照片"
-    const val confirmDetail: String = "照片清晰且为本人，即可确认录入"
-    const val savingTitle: String = "正在保存人脸基准"
-    const val savingDetail: String = "即将完成，请稍候"
-    const val savingButton: String = "正在保存…"
-    const val actionFallback: String = "请按提示完成动作"
-    const val cancelCapture: String = "取消录入"
-    const val livenessHeading: String = "活体检测"
-    const val countdownSuffix: String = "秒"
     const val sideInset: Int = 24
     const val headerInset: Int = 8
     const val backInset: Int = 12
@@ -88,17 +64,54 @@ internal object HelloFaceVerifyPresentation {
     const val disabledAlpha: Float = 0.55f
     const val dialogScrimAlpha: Float = 0.62f
 
+    fun isWarning(stage: String): Boolean = stage in listOf("MULTIPLE_FACES", "FACE_TOO_SMALL", "FACE_NOT_FRONTAL")
+}
+
+internal class HelloFaceVerifyStrings(languageTag: String) {
+    private val language = languageTag.lowercase().substringBefore('-').substringBefore('_')
+    private fun localized(zh: String, en: String, id: String): String = when (language) {
+        "zh" -> zh
+        "id", "in" -> id
+        else -> en
+    }
+
+    val voiceLocale: String = localized("zh-CN", "en-US", "id-ID")
+    val enrollHeading: String = localized("人脸录入", "Face enrollment", "Pendaftaran wajah")
+    val verifyHeading: String = localized("身份验证", "Identity verification", "Verifikasi identitas")
+    val backLabel: String = localized("返回", "Back", "Kembali")
+    val photoLabel: String = localized("已采集的人脸照片", "Captured face photo", "Foto wajah yang diambil")
+    val preparingTitle: String = localized("正在准备相机", "Preparing camera", "Menyiapkan kamera")
+    val liveTitle: String = localized("请正对屏幕", "Face the screen", "Hadap lurus ke layar")
+    val confirmPhase: String = localized("第二步 · 确认保存", "Step 2 · Confirm", "Langkah 2 · Konfirmasi")
+    val actionPhase: String = localized("动作验证", "Motion check", "Cek gerakan")
+    val tipCenter: String = localized("人脸居中", "Center your face", "Wajah di tengah")
+    val tipLight: String = localized("光线均匀", "Use even light", "Cahaya merata")
+    val tipClear: String = localized("面部无遮挡", "Face uncovered", "Wajah tidak tertutup")
+    val retake: String = localized("重新采集", "Retake", "Ambil ulang")
+    val confirm: String = localized("确认录入", "Save", "Simpan")
+    val missingTitle: String = localized("未能生成预览", "No preview", "Pratinjau gagal")
+    val missingDetail: String = localized("请重新采集后再确认", "Retake the photo to continue.", "Ambil foto ulang untuk melanjutkan.")
+    val confirmTitle: String = localized("请确认人脸照片", "Review face photo", "Periksa foto wajah")
+    val confirmDetail: String = localized("照片清晰且为本人，即可确认录入", "Save if the photo clearly shows your face.", "Simpan jika foto wajah Anda jelas.")
+    val savingTitle: String = localized("正在保存人脸基准", "Saving face data", "Menyimpan data wajah")
+    val savingDetail: String = localized("即将完成，请稍候", "Almost done. Please wait.", "Hampir selesai. Mohon tunggu.")
+    val savingButton: String = localized("正在保存…", "Saving…", "Menyimpan…")
+    val actionFallback: String = localized("请按提示完成动作", "Follow the directions", "Ikuti petunjuk gerakan")
+    val cancelCapture: String = localized("取消录入", "Cancel enrollment", "Batalkan pendaftaran")
+    val livenessHeading: String = localized("活体检测", "Liveness check", "Cek keaslian wajah")
+    val countdownSuffix: String = localized("秒", " s", " dtk")
+
     fun guidance(stage: String, action: String?): String {
         if (stage == "PERFORM_ACTION") return when (action) {
-            "blink" -> "请眨眨眼"
-            "openMouth" -> "请张张嘴"
-            "shakeHead" -> "请左右摇头"
-            "nodHead" -> "请缓慢点头"
+            "blink" -> localized("请眨眨眼", "Blink your eyes", "Kedipkan mata")
+            "openMouth" -> localized("请张张嘴", "Open your mouth", "Buka mulut")
+            "shakeHead" -> localized("请左右摇头", "Shake your head", "Gelengkan kepala")
+            "nodHead" -> localized("请缓慢点头", "Nod slowly", "Angguk perlahan")
             else -> actionFallback
         }
         return when (stage) {
-            "MULTIPLE_FACES" -> "请保持画面中只有一人"
-            "FACE_TOO_SMALL" -> "请靠近一些"
+            "MULTIPLE_FACES" -> localized("请保持画面中只有一人", "One person in view", "Satu orang saja di kamera")
+            "FACE_TOO_SMALL" -> localized("请靠近一些", "Move a little closer", "Mendekat sedikit")
             else -> liveTitle
         }
     }
@@ -110,5 +123,4 @@ internal object HelloFaceVerifyPresentation {
     fun phase(stage: String, step: Int, count: Int): String =
         if (stage == "PERFORM_ACTION" && count > 0) "$actionPhase · $step/$count"
         else ""
-    fun isWarning(stage: String): Boolean = stage in listOf("MULTIPLE_FACES", "FACE_TOO_SMALL", "FACE_NOT_FRONTAL")
 }

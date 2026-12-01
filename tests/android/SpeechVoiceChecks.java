@@ -42,6 +42,12 @@ public final class SpeechVoiceChecks {
         select(Locale.CHINA, null, english);
         select(Locale.CHINA, null);
         select(Locale.US, english, cn, english);
-        System.out.println("PASS compiled offline voice selector: 8 locale, region and availability checks");
+        Locale indonesian = Locale.forLanguageTag("id-ID");
+        Voice legacyId = voice("Legacy Indonesian", "in", "ID", false, false);
+        Voice iso3Id = voice("ISO3 Indonesian", "ind", "IDN", false, false);
+        select(indonesian, legacyId, english, legacyId);
+        select(indonesian, iso3Id, english, iso3Id);
+        select(indonesian, null, english, cn, voice("Online Indonesian", "id", "ID", true, false));
+        System.out.println("PASS compiled offline voice selector: 11 locale, region and availability checks");
     }
 }

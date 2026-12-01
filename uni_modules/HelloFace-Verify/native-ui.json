@@ -12,30 +12,30 @@
     "divider": "#E5EBF3"
   },
   "text": {
-    "enrollHeading": "人脸录入",
-    "verifyHeading": "身份验证",
-    "backLabel": "返回",
-    "photoLabel": "已采集的人脸照片",
-    "preparingTitle": "正在准备相机",
-    "liveTitle": "请正对屏幕",
-    "confirmPhase": "第二步 · 确认保存",
-    "actionPhase": "动作验证",
-    "tipCenter": "人脸居中",
-    "tipLight": "光线均匀",
-    "tipClear": "面部无遮挡",
-    "retake": "重新采集",
-    "confirm": "确认录入",
-    "missingTitle": "未能生成预览",
-    "missingDetail": "请重新采集后再确认",
-    "confirmTitle": "请确认人脸照片",
-    "confirmDetail": "照片清晰且为本人，即可确认录入",
-    "savingTitle": "正在保存人脸基准",
-    "savingDetail": "即将完成，请稍候",
-    "savingButton": "正在保存…",
-    "actionFallback": "请按提示完成动作",
-    "cancelCapture": "取消录入",
-    "livenessHeading": "活体检测",
-    "countdownSuffix": "秒"
+    "enrollHeading": {"zh": "人脸录入", "en": "Face enrollment", "id": "Pendaftaran wajah"},
+    "verifyHeading": {"zh": "身份验证", "en": "Identity verification", "id": "Verifikasi identitas"},
+    "backLabel": {"zh": "返回", "en": "Back", "id": "Kembali"},
+    "photoLabel": {"zh": "已采集的人脸照片", "en": "Captured face photo", "id": "Foto wajah yang diambil"},
+    "preparingTitle": {"zh": "正在准备相机", "en": "Preparing camera", "id": "Menyiapkan kamera"},
+    "liveTitle": {"zh": "请正对屏幕", "en": "Face the screen", "id": "Hadap lurus ke layar"},
+    "confirmPhase": {"zh": "第二步 · 确认保存", "en": "Step 2 · Confirm", "id": "Langkah 2 · Konfirmasi"},
+    "actionPhase": {"zh": "动作验证", "en": "Motion check", "id": "Cek gerakan"},
+    "tipCenter": {"zh": "人脸居中", "en": "Center your face", "id": "Wajah di tengah"},
+    "tipLight": {"zh": "光线均匀", "en": "Use even light", "id": "Cahaya merata"},
+    "tipClear": {"zh": "面部无遮挡", "en": "Face uncovered", "id": "Wajah tidak tertutup"},
+    "retake": {"zh": "重新采集", "en": "Retake", "id": "Ambil ulang"},
+    "confirm": {"zh": "确认录入", "en": "Save", "id": "Simpan"},
+    "missingTitle": {"zh": "未能生成预览", "en": "No preview", "id": "Pratinjau gagal"},
+    "missingDetail": {"zh": "请重新采集后再确认", "en": "Retake the photo to continue.", "id": "Ambil foto ulang untuk melanjutkan."},
+    "confirmTitle": {"zh": "请确认人脸照片", "en": "Review face photo", "id": "Periksa foto wajah"},
+    "confirmDetail": {"zh": "照片清晰且为本人，即可确认录入", "en": "Save if the photo clearly shows your face.", "id": "Simpan jika foto wajah Anda jelas."},
+    "savingTitle": {"zh": "正在保存人脸基准", "en": "Saving face data", "id": "Menyimpan data wajah"},
+    "savingDetail": {"zh": "即将完成，请稍候", "en": "Almost done. Please wait.", "id": "Hampir selesai. Mohon tunggu."},
+    "savingButton": {"zh": "正在保存…", "en": "Saving…", "id": "Menyimpan…"},
+    "actionFallback": {"zh": "请按提示完成动作", "en": "Follow the directions", "id": "Ikuti petunjuk gerakan"},
+    "cancelCapture": {"zh": "取消录入", "en": "Cancel enrollment", "id": "Batalkan pendaftaran"},
+    "livenessHeading": {"zh": "活体检测", "en": "Liveness check", "id": "Cek keaslian wajah"},
+    "countdownSuffix": {"zh": "秒", "en": " s", "id": " dtk"}
   },
   "metrics": {
     "sideInset": 24,
@@ -94,14 +94,14 @@
     "dialogScrimAlpha": 0.62
   },
   "stages": {
-    "MULTIPLE_FACES": "请保持画面中只有一人",
-    "FACE_TOO_SMALL": "请靠近一些"
+    "MULTIPLE_FACES": {"zh": "请保持画面中只有一人", "en": "One person in view", "id": "Satu orang saja di kamera"},
+    "FACE_TOO_SMALL": {"zh": "请靠近一些", "en": "Move a little closer", "id": "Mendekat sedikit"}
   },
   "actions": {
-    "blink": "请眨眨眼",
-    "openMouth": "请张张嘴",
-    "shakeHead": "请左右摇头",
-    "nodHead": "请缓慢点头"
+    "blink": {"zh": "请眨眨眼", "en": "Blink your eyes", "id": "Kedipkan mata"},
+    "openMouth": {"zh": "请张张嘴", "en": "Open your mouth", "id": "Buka mulut"},
+    "shakeHead": {"zh": "请左右摇头", "en": "Shake your head", "id": "Gelengkan kepala"},
+    "nodHead": {"zh": "请缓慢点头", "en": "Nod slowly", "id": "Angguk perlahan"}
   },
   "speechStages": [
     "WAITING_FOR_FACE",

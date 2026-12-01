@@ -33,7 +33,7 @@ import androidx.camera.view.PreviewView
 import kotlin.math.min
 
 /** Presentation only: the circular opening never crops frames submitted to the SDK. */
-internal class HelloFaceVerifyCameraView(context: Context, private val enrollment: Boolean,
+internal class HelloFaceVerifyCameraView(context: Context, private val strings: HelloFaceVerifyStrings, private val enrollment: Boolean,
     private val onCancel: () -> Unit, private val onRetake: () -> Unit, private val onConfirm: () -> Unit,
     private val liveness: Boolean = false, private val actionTimeoutMs: Long = 3000) : FrameLayout(context) {
     val preview = PreviewView(context).apply {
@@ -46,7 +46,7 @@ internal class HelloFaceVerifyCameraView(context: Context, private val enrollmen
     private val photo = ImageView(context).apply {
         scaleType = ImageView.ScaleType.FIT_CENTER
         setBackgroundColor(BACKGROUND)
-        contentDescription = UI.photoLabel
+        contentDescription = strings.photoLabel
         clipToOutline = true
         outlineProvider = object : ViewOutlineProvider() {
             override fun getOutline(view: View, outline: Outline) {
@@ -55,13 +55,13 @@ internal class HelloFaceVerifyCameraView(context: Context, private val enrollmen
         }
     }
     private val back = BackButton(context).apply {
-        contentDescription = UI.backLabel; setOnClickListener { onCancel() }
+        contentDescription = strings.backLabel; setOnClickListener { onCancel() }
     }
-    private val heading = label(if (enrollment) UI.enrollHeading else if (liveness) UI.livenessHeading else UI.verifyHeading, UI.fontHeading, INK, true).apply {
+    private val heading = label(if (enrollment) strings.enrollHeading else if (liveness) strings.livenessHeading else strings.verifyHeading, UI.fontHeading, INK, true).apply {
         gravity = Gravity.START or Gravity.CENTER_VERTICAL
         maxLines = 1; ellipsize = TextUtils.TruncateAt.END
     }
-    private val title = label(UI.preparingTitle, UI.fontTitle, INK, true).apply {
+    private val title = label(strings.preparingTitle, UI.fontTitle, INK, true).apply {
         accessibilityLiveRegion = ACCESSIBILITY_LIVE_REGION_POLITE
     }
     private val phase = label("", UI.fontPhase, BLUE).apply {
@@ -70,16 +70,16 @@ internal class HelloFaceVerifyCameraView(context: Context, private val enrollmen
     private val tips = LinearLayout(context).apply {
         orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER
         background = rounded(Color.WHITE, UI.tipsRadius.toFloat())
-        listOf(UI.tipCenter, UI.tipLight, UI.tipClear).forEachIndexed { index, text ->
+        listOf(strings.tipCenter, strings.tipLight, strings.tipClear).forEachIndexed { index, text ->
             if (index > 0) addView(View(context).apply { setBackgroundColor(UI.colorDivider) },
                 LinearLayout.LayoutParams(dp(UI.borderWidth), dp(UI.dividerHeight)))
             addView(label(text, UI.fontTip, INK), LinearLayout.LayoutParams(0, -1, 1f))
         }
     }
-    private val retake = button(UI.retake, Color.WHITE, INK).apply {
+    private val retake = button(strings.retake, Color.WHITE, INK).apply {
         background = rounded(Color.WHITE, UI.buttonRadius.toFloat(), UI.colorButtonBorder); setOnClickListener { onRetake() }
     }
-    private val confirm = button(UI.confirm, BLUE, Color.WHITE).apply { setOnClickListener { onConfirm() } }
+    private val confirm = button(strings.confirm, BLUE, Color.WHITE).apply { setOnClickListener { onConfirm() } }
     private var safeLeft = 0
     private var safeTop = 0
     private var safeRight = 0
@@ -87,13 +87,13 @@ internal class HelloFaceVerifyCameraView(context: Context, private val enrollmen
     private var captured = false
     private var saving = false
     private var confirmationDialog: Dialog? = null
-    private val dialogTitle = label(UI.confirmTitle, UI.fontDialogHeading, INK, true).apply {
+    private val dialogTitle = label(strings.confirmTitle, UI.fontDialogHeading, INK, true).apply {
         gravity = Gravity.START or Gravity.CENTER_VERTICAL
     }
-    private val dialogDetail = label(UI.confirmDetail, UI.fontDetail, MUTED)
+    private val dialogDetail = label(strings.confirmDetail, UI.fontDetail, MUTED)
     private val closeConfirmation = button("×", Color.TRANSPARENT, INK).apply {
         textSize = UI.fontDialogClose
-        contentDescription = UI.cancelCapture; setOnClickListener { onCancel() }
+        contentDescription = strings.cancelCapture; setOnClickListener { onCancel() }
     }
 
     private var actionDeadline = -1L
@@ -104,7 +104,7 @@ internal class HelloFaceVerifyCameraView(context: Context, private val enrollmen
             if (actionDeadline < 0) return
             val remaining = (actionDeadline - SystemClock.elapsedRealtime()).coerceAtLeast(0)
             mask.countdown = remaining.toFloat() / actionDuration
-            showPhase("$actionPhase · ${ceil(remaining / 1000.0).toInt()}${UI.countdownSuffix}")
+            showPhase("$actionPhase · ${ceil(remaining / 1000.0).toInt()}${strings.countdownSuffix}")
             if (remaining > 0) postOnAnimation(this)
             // 倒计时结束只停止绘制，结果、超时和资源释放仍由 SDK 决定。
         }
@@ -146,19 +146,19 @@ internal class HelloFaceVerifyCameraView(context: Context, private val enrollmen
         resetActionCountdown()
         saving = false
         captured = false; photo.setImageDrawable(null)
-        title.text = UI.liveTitle
+        title.text = strings.liveTitle
         showPhase("")
         tips.visibility = VISIBLE
         back.isEnabled = true; retake.isEnabled = true; confirm.isEnabled = true
         back.alpha = 1f; retake.alpha = 1f; confirm.alpha = 1f
-        confirm.text = UI.confirm; mask.tint = if (enrollment) UI.colorOuterRing else BLUE; requestLayout()
+        confirm.text = strings.confirm; mask.tint = if (enrollment) UI.colorOuterRing else BLUE; requestLayout()
     }
 
     fun showProgress(stage: String, action: String?, step: Int, count: Int) {
         if (captured) return
-        val instruction = UI.guidance(stage, action)
+        val instruction = strings.guidance(stage, action)
         if (title.text != instruction) title.text = instruction
-        val phaseText = UI.phase(stage, step, count)
+        val phaseText = strings.phase(stage, step, count)
         showPhase(phaseText)
         mask.updateProgress(enrollment && stage == "HOLD_STILL")
         updateActionCountdown(stage, action, count, phaseText)
@@ -177,11 +177,11 @@ internal class HelloFaceVerifyCameraView(context: Context, private val enrollmen
         saving = false
         captured = true; photo.setImageBitmap(bitmap); photo.scaleX = if (mirrored) -1f else 1f
         mask.tint = GREEN
-        dialogTitle.text = if (bitmap == null) UI.missingTitle else UI.confirmTitle
-        dialogDetail.text = if (bitmap == null) UI.missingDetail else UI.confirmDetail
-        title.text = dialogTitle.text; showPhase(UI.confirmPhase)
+        dialogTitle.text = if (bitmap == null) strings.missingTitle else strings.confirmTitle
+        dialogDetail.text = if (bitmap == null) strings.missingDetail else strings.confirmDetail
+        title.text = dialogTitle.text; showPhase(strings.confirmPhase)
         tips.visibility = GONE
-        confirm.text = UI.confirm; retake.isEnabled = true; retake.alpha = 1f
+        confirm.text = strings.confirm; retake.isEnabled = true; retake.alpha = 1f
         confirm.isEnabled = bitmap != null
         confirm.alpha = if (bitmap != null) 1f else UI.disabledAlpha
         val column = LinearLayout(context).apply {
@@ -233,9 +233,9 @@ internal class HelloFaceVerifyCameraView(context: Context, private val enrollmen
 
     fun showSaving() {
         saving = true; confirmationDialog?.setCancelable(false)
-        dialogTitle.text = UI.savingTitle; dialogDetail.text = UI.savingDetail
-        title.text = UI.savingTitle
-        confirm.text = UI.savingButton; confirm.isEnabled = false; retake.isEnabled = false; back.isEnabled = false
+        dialogTitle.text = strings.savingTitle; dialogDetail.text = strings.savingDetail
+        title.text = strings.savingTitle
+        confirm.text = strings.savingButton; confirm.isEnabled = false; retake.isEnabled = false; back.isEnabled = false
         closeConfirmation.isEnabled = false
         listOf(back, retake, confirm, closeConfirmation).forEach { it.alpha = UI.disabledAlpha }
     }

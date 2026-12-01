@@ -13,10 +13,10 @@ import java.util.Locale
 /** SDK Demo voice policy: accept ISO-2/ISO-3 locales and prefer the matching region. */
 internal object HelloFaceVerifyVoices {
     fun offline(voices: Set<Voice>, locale: Locale): Voice? {
-        val languages = setOf(locale.language, locale.getISO3Language())
+        val languages = setOf(locale.toLanguageTag().substringBefore('-'), locale.getISO3Language())
         val countries = setOf(locale.country, locale.getISO3Country())
         return voices.asSequence().filter {
-            it.locale.language in languages && !it.isNetworkConnectionRequired &&
+            it.locale.toLanguageTag().substringBefore('-') in languages && !it.isNetworkConnectionRequired &&
                 it.features?.contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED) != true
         }.minByOrNull {
             when {
@@ -29,7 +29,7 @@ internal object HelloFaceVerifyVoices {
 }
 
 /** Owns the current offline camera prompt; only the playback marker crosses TTS threads. */
-internal class HelloFaceVerifySpeech(context: Context, active: Boolean) {
+internal class HelloFaceVerifySpeech(context: Context, active: Boolean, private val voiceLocale: String) {
     companion object {
         private const val FINISH_LIMIT_MS = 2_000L
         private var finishingPrompt: HelloFaceVerifySpeech? = null
@@ -103,7 +103,7 @@ internal class HelloFaceVerifySpeech(context: Context, active: Boolean) {
         val current = engine ?: return
         val usable = runCatching {
             if (status != TextToSpeech.SUCCESS) return@runCatching false
-            val voice = HelloFaceVerifyVoices.offline(current.voices.orEmpty(), Locale.SIMPLIFIED_CHINESE)
+            val voice = HelloFaceVerifyVoices.offline(current.voices.orEmpty(), Locale.forLanguageTag(voiceLocale))
                 ?: return@runCatching false
             if (current.setVoice(voice) != TextToSpeech.SUCCESS) return@runCatching false
             current.setAudioAttributes(AudioAttributes.Builder()

@@ -159,12 +159,13 @@ export function createDispatcher(method: string, faceID: string,
     ended = true // 先标记再调用业务回调，防止回调重入或迟到事件再次结束任务。
     let code = event?.getString('code') ?? 'BRIDGE_ERROR'
     const nativePassed = data?.getBoolean('passed') ?? null
+    const didPass: boolean = nativePassed ?? false
     const nativeOutcome = data?.getString('outcome') ?? null
     const feature = data?.getString('feature') ?? null
     const exists = data?.getBoolean('exists') ?? null
     // 通过必须同时来自 SDK 的 PASSED 终态；矛盾的桥接响应不能产生伪通过。
-    const validCameraResult = nativePassed != null && nativeOutcome != null && (nativePassed != true || nativeOutcome == 'PASSED')
-    const needsFeature = (method == 'enrollFace' && nativePassed == true) || method == 'getFaceFeature' || method == 'setFaceFeature' || method == 'syncFaceFeature' || method == 'syncFaceImage' || method == 'extractFaceFeature'
+    const validCameraResult = nativePassed != null && nativeOutcome != null && (!didPass || nativeOutcome == 'PASSED')
+    const needsFeature = (method == 'enrollFace' && didPass) || method == 'getFaceFeature' || method == 'setFaceFeature' || method == 'syncFaceFeature' || method == 'syncFaceImage' || method == 'extractFaceFeature'
     const validResult = event?.getString('event') == 'result' && (!cameraMethod || validCameraResult) &&
       (!needsFeature || feature != null) && (method != 'getFaceStatue' || exists != null)
     if (code == 'OK' && !validResult) code = 'BRIDGE_ERROR'
@@ -180,7 +181,7 @@ export function createDispatcher(method: string, faceID: string,
       return
     }
     // ArkTS 的可选链还可能产生 undefined；公开字段统一遵循接口中的 null 约定。
-    const passed = cameraMethod ? nativePassed : null
+    const passed = cameraMethod ? didPass : null
     const outcome: string | null = cameraMethod ? nativeOutcome : null
     const resultFeature: string | null = method == 'enrollFace' || needsFeature ? feature : null
     const resultExists = method == 'getFaceStatue' ? (exists ?? false) : null
@@ -193,7 +194,7 @@ export function createDispatcher(method: string, faceID: string,
     const frameJpegBase64: string | null = hasFrame ? frameJpeg : null
     const frameWidth: number | null = hasFrame ? width : null
     const frameHeight: number | null = hasFrame ? height : null
-    const status = cameraMethod ? resultCode(nativePassed ?? false, outcome) : 0
+    const status = cameraMethod ? resultCode(didPass, outcome) : 0
     const result: FaceResult = {
       code: status, msg: statusMessage(status, method),
       errMsg: method + ':ok', faceID: faceID,

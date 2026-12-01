@@ -1,5 +1,5 @@
 {
   "dependencies": {
-    "hiface": "./libs/hiface-0.8.15.har"
+    "hiface": "./libs/hiface-0.8.17.har"
   }
 }

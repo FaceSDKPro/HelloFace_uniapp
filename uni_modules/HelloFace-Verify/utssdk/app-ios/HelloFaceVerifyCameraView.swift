@@ -5,6 +5,7 @@ private typealias UI = HelloFaceVerifyPresentation
 /// 仅负责原生 UI；圆框遮罩不裁剪送入 SDK 的像素，也不改变识别坐标。
 final class HelloFaceVerifyCameraView: UIView {
     static let background = UI.colorBackground
+    private let strings: HelloFaceVerifyStrings
     private let ink = UI.colorInk
     private let muted = UI.colorMuted
     private let blue = UI.colorBlue
@@ -41,13 +42,14 @@ final class HelloFaceVerifyCameraView: UIView {
     var onRetake: (() -> Void)?
     var onConfirm: (() -> Void)?
 
-    init(enrollment: Bool, liveness: Bool = false, actionTimeoutMs: Int64 = 3000) {
+    init(strings: HelloFaceVerifyStrings, enrollment: Bool, liveness: Bool = false, actionTimeoutMs: Int64 = 3000) {
+        self.strings = strings
         self.enrollment = enrollment; self.liveness = liveness; self.actionTimeoutMs = actionTimeoutMs
         super.init(frame: .zero)
         backgroundColor = Self.background
         photo.contentMode = .scaleAspectFit; photo.clipsToBounds = true
         photo.backgroundColor = Self.background
-        photo.accessibilityLabel = UI.photoLabel; photo.isAccessibilityElement = true
+        photo.accessibilityLabel = strings.photoLabel; photo.isAccessibilityElement = true
         cutoutMask.fillColor = Self.background.cgColor; cutoutMask.fillRule = .evenOdd
         ring.fillColor = UIColor.clear.cgColor; ring.strokeColor = blue.cgColor; ring.lineWidth = UI.ringWidth
         progressRing.fillColor = UIColor.clear.cgColor; progressRing.strokeColor = blue.cgColor
@@ -55,12 +57,12 @@ final class HelloFaceVerifyCameraView: UIView {
         [cutoutMask, ring, progressRing].forEach { layer.addSublayer($0) }
         backArrow.fillColor = UIColor.clear.cgColor; backArrow.strokeColor = ink.cgColor
         backArrow.lineWidth = UI.backIconStroke; backArrow.lineCap = .round; backArrow.lineJoin = .round
-        back.layer.addSublayer(backArrow); back.accessibilityLabel = UI.backLabel
+        back.layer.addSublayer(backArrow); back.accessibilityLabel = strings.backLabel
         back.addTarget(self, action: #selector(cancelTapped), for: .touchUpInside)
-        style(heading, text: enrollment ? UI.enrollHeading : (liveness ? UI.livenessHeading : UI.verifyHeading), size: UI.fontHeading, color: ink, weight: .medium)
+        style(heading, text: enrollment ? strings.enrollHeading : (liveness ? strings.livenessHeading : strings.verifyHeading), size: UI.fontHeading, color: ink, weight: .medium)
         heading.textAlignment = .left
         heading.numberOfLines = 1; heading.lineBreakMode = .byTruncatingTail
-        style(title, text: UI.preparingTitle, size: UI.fontTitle, color: ink, weight: .medium)
+        style(title, text: strings.preparingTitle, size: UI.fontTitle, color: ink, weight: .medium)
         title.accessibilityTraits.insert(.updatesFrequently)
         style(phase, text: "", size: UI.fontPhase, color: blue)
         phase.backgroundColor = UI.colorPhaseFill
@@ -68,7 +70,7 @@ final class HelloFaceVerifyCameraView: UIView {
         tips.axis = .horizontal; tips.distribution = .fill
         tips.backgroundColor = .white; tips.layer.cornerRadius = UI.tipsRadius
         var previousTip: UILabel?
-        for text in [UI.tipCenter, UI.tipLight, UI.tipClear] {
+        for text in [strings.tipCenter, strings.tipLight, strings.tipClear] {
             if previousTip != nil {
                 let separator = UIView(); separator.backgroundColor = UI.colorDivider
                 let slot = UIView(); slot.addSubview(separator)
@@ -84,11 +86,11 @@ final class HelloFaceVerifyCameraView: UIView {
             if let previous = previousTip { label.widthAnchor.constraint(equalTo: previous.widthAnchor).isActive = true }
             previousTip = label
         }
-        style(retake, text: UI.retake, fill: .white, color: ink)
+        style(retake, text: strings.retake, fill: .white, color: ink)
         retake.layer.borderColor = UI.colorButtonBorder.cgColor
         retake.layer.borderWidth = UI.borderWidth
         retake.addTarget(self, action: #selector(retakeTapped), for: .touchUpInside)
-        style(confirm, text: UI.confirm, fill: blue, color: .white)
+        style(confirm, text: strings.confirm, fill: blue, color: .white)
         confirm.addTarget(self, action: #selector(confirmTapped), for: .touchUpInside)
         [back, heading, title, phase, tips]
             .forEach { addSubview($0) }
@@ -96,12 +98,12 @@ final class HelloFaceVerifyCameraView: UIView {
         confirmationOverlay.accessibilityViewIsModal = true
         confirmationCard.backgroundColor = .white
         confirmationCard.layer.cornerRadius = UI.dialogRadius; confirmationCard.clipsToBounds = true
-        style(dialogTitle, text: UI.confirmTitle, size: UI.fontDialogHeading, color: ink, weight: .medium)
+        style(dialogTitle, text: strings.confirmTitle, size: UI.fontDialogHeading, color: ink, weight: .medium)
         dialogTitle.textAlignment = .left
-        style(dialogDetail, text: UI.confirmDetail, size: UI.fontDetail, color: muted)
+        style(dialogDetail, text: strings.confirmDetail, size: UI.fontDetail, color: muted)
         closeConfirmation.setTitle("×", for: .normal); closeConfirmation.setTitleColor(ink, for: .normal)
         closeConfirmation.titleLabel?.font = .systemFont(ofSize: UI.fontDialogClose)
-        closeConfirmation.accessibilityLabel = UI.cancelCapture
+        closeConfirmation.accessibilityLabel = strings.cancelCapture
         closeConfirmation.addTarget(self, action: #selector(cancelTapped), for: .touchUpInside)
         [photo, dialogDetail].forEach { confirmationContent.addSubview($0) }
         confirmationBody.addSubview(confirmationContent)
@@ -116,19 +118,19 @@ final class HelloFaceVerifyCameraView: UIView {
         resetCaptureProgress(); resetActionCountdown()
         captured = false; photo.image = nil; photo.isHidden = true
         confirmationOverlay.isHidden = true
-        title.text = UI.liveTitle
+        title.text = strings.liveTitle
         showPhase("")
         tips.isHidden = false
         [back, retake, confirm, closeConfirmation].forEach { $0.isEnabled = true; $0.alpha = 1 }
-        confirm.setTitle(UI.confirm, for: .normal)
+        confirm.setTitle(strings.confirm, for: .normal)
         ring.strokeColor = (enrollment ? UI.colorOuterRing : blue).cgColor; setNeedsLayout()
     }
 
     func showProgress(stage: String, action: String?, step: Int, count: Int) {
         guard !captured else { return }
-        let guidance = UI.guidance(stage: stage, action: action)
+        let guidance = strings.guidance(stage: stage, action: action)
         if title.text != guidance { title.text = guidance }
-        let phaseText = UI.phase(stage: stage, step: step, count: count)
+        let phaseText = strings.phase(stage: stage, step: step, count: count)
         showPhase(phaseText)
         updateCaptureProgress(stage: stage)
         updateActionCountdown(stage: stage, action: action, count: count, phaseText: phaseText)
@@ -148,12 +150,12 @@ final class HelloFaceVerifyCameraView: UIView {
         captured = true; photo.image = image; photo.isHidden = image == nil
         ring.strokeColor = green.cgColor
         photo.transform = CGAffineTransform(scaleX: mirrored ? -1 : 1, y: 1)
-        dialogTitle.text = image == nil ? UI.missingTitle : UI.confirmTitle
-        dialogDetail.text = image == nil ? UI.missingDetail : UI.confirmDetail
-        title.text = dialogTitle.text; showPhase(UI.confirmPhase)
+        dialogTitle.text = image == nil ? strings.missingTitle : strings.confirmTitle
+        dialogDetail.text = image == nil ? strings.missingDetail : strings.confirmDetail
+        title.text = dialogTitle.text; showPhase(strings.confirmPhase)
         tips.isHidden = true
         [back, retake, closeConfirmation].forEach { $0.isEnabled = true; $0.alpha = 1 }
-        confirm.setTitle(UI.confirm, for: .normal)
+        confirm.setTitle(strings.confirm, for: .normal)
         confirm.isEnabled = image != nil
         confirm.alpha = image != nil ? 1 : UI.disabledAlpha
         confirmationOverlay.isHidden = false
@@ -163,9 +165,9 @@ final class HelloFaceVerifyCameraView: UIView {
     }
 
     func showSaving() {
-        dialogTitle.text = UI.savingTitle; dialogDetail.text = UI.savingDetail
-        title.text = UI.savingTitle
-        confirm.setTitle(UI.savingButton, for: .normal)
+        dialogTitle.text = strings.savingTitle; dialogDetail.text = strings.savingDetail
+        title.text = strings.savingTitle
+        confirm.setTitle(strings.savingButton, for: .normal)
         [back, retake, confirm, closeConfirmation].forEach { $0.isEnabled = false; $0.alpha = UI.disabledAlpha }
         setNeedsLayout()
     }
@@ -216,7 +218,7 @@ final class HelloFaceVerifyCameraView: UIView {
         guard actionCountdown.deadline != nil else { return }
         let now = ProcessInfo.processInfo.systemUptime
         let remaining = actionCountdown.remaining(at: now)
-        showPhase("\(actionPhase) · \(Int(ceil(remaining)))\(UI.countdownSuffix)")
+        showPhase("\(actionPhase) · \(Int(ceil(remaining)))\(strings.countdownSuffix)")
         CATransaction.begin(); CATransaction.setDisableActions(true)
         ring.strokeColor = UI.colorOuterRing.cgColor
         progressRing.strokeEnd = CGFloat(actionCountdown.progress(at: now))

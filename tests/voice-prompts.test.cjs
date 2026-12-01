@@ -8,8 +8,8 @@ const ts = require('./helpers/typescript.cjs')
 
 const directory = path.resolve(__dirname, '../uni_modules/HelloFace-Verify/utssdk/app-harmony')
 
-function loadNativeClass(name, imports = {}, globals = {}) {
-  const filename = path.join(directory, `${name}.ets`)
+function loadNativeClass(name, imports = {}, globals = {}, moduleName = name) {
+  const filename = path.join(directory, `${moduleName}.ets`)
   const source = fs.readFileSync(filename, 'utf8')
   const { outputText } = ts.transpileModule(source, {
     compilerOptions: { target: ts.ScriptTarget.ES2020, module: ts.ModuleKind.CommonJS }
@@ -19,10 +19,13 @@ function loadNativeClass(name, imports = {}, globals = {}) {
   return exports[name]
 }
 
-function fakeSpeech(supported = true) {
+const Strings = loadNativeClass('HelloFaceVerifyStrings', {}, {}, 'HelloFaceVerifyPresentation')
+
+function fakeSpeech(supported = true, locale = 'zh-CN') {
   const events = []
   const warnings = []
   const timers = new Map()
+  const engineOptions = []
   let resolveEngine, rejectEngine, listener, nextID = 0, nextTimer = 0
   let failNextSpeak = false
   const engine = new Promise((resolve, reject) => { resolveEngine = resolve; rejectEngine = reject })
@@ -31,7 +34,7 @@ function fakeSpeech(supported = true) {
     '@kit.PerformanceAnalysisKit': { hilog: { warn: (...args) => warnings.push(args) } },
     '@kit.CoreSpeechKit': { textToSpeech: {
       createEngine({ language, person, online }) {
-        assert.deepEqual([language, person, online], ['zh-CN', 13, 1])
+        engineOptions.push([language, person, online])
         events.push('init')
         return engine
       }
@@ -42,7 +45,7 @@ function fakeSpeech(supported = true) {
     clearTimeout(id) { timers.delete(id) }
   })
   return {
-    speech: new Speech(), Speech, timers, events, warnings, reject: rejectEngine,
+    speech: new Speech(locale), Speech, timers, events, warnings, engineOptions, reject: rejectEngine,
     failNextSpeak() { failNextSpeak = true },
     start(id) { listener.onStart(id) },
     complete(id, type) { listener.onComplete(id, { type }) },
@@ -62,19 +65,57 @@ function fakeSpeech(supported = true) {
 }
 
 test('native speech text follows the camera prompt for known stages and actions', () => {
-  const UI = loadNativeClass('HelloFaceVerifyPresentation')
-  for (const stage of ['WAITING_FOR_FACE', 'FACE_TOO_SMALL', 'MULTIPLE_FACES', 'FACE_NOT_FRONTAL', 'FACE_FORWARD', 'HOLD_STILL']) {
-    assert.equal(UI.speechGuidance(stage, undefined), UI.guidance(stage, undefined))
+  for (const locale of ['zh-Hans-CN', 'en-GB', 'id-ID']) {
+    const strings = new Strings(locale)
+    for (const stage of ['WAITING_FOR_FACE', 'FACE_TOO_SMALL', 'MULTIPLE_FACES', 'FACE_NOT_FRONTAL', 'FACE_FORWARD', 'HOLD_STILL']) {
+      assert.equal(strings.speechGuidance(stage, undefined), strings.guidance(stage, undefined))
+    }
+    for (const action of ['blink', 'openMouth', 'shakeHead', 'nodHead']) {
+      assert.equal(strings.speechGuidance('PERFORM_ACTION', action), strings.guidance('PERFORM_ACTION', action))
+    }
+    assert.equal(strings.speechGuidance('PERFORM_ACTION', 'unknown'), undefined)
+    assert.equal(strings.speechGuidance('FACE_UNSTABLE', undefined), undefined)
+    assert.equal(strings.speechGuidance('UNKNOWN', undefined), undefined)
   }
+  const strings = new Strings('zh-Hans-CN')
   for (const stage of ['WAITING_FOR_FACE', 'FACE_NOT_FRONTAL', 'FACE_FORWARD', 'HOLD_STILL', 'FACE_UNSTABLE']) {
-    assert.equal(UI.guidance(stage, undefined), '请正对屏幕')
+    assert.equal(strings.guidance(stage, undefined), '请正对屏幕')
   }
-  for (const action of ['blink', 'openMouth', 'shakeHead', 'nodHead']) {
-    assert.equal(UI.speechGuidance('PERFORM_ACTION', action), UI.guidance('PERFORM_ACTION', action))
+})
+
+test('camera strings handle regional locales, legacy Indonesian and English fallback', () => {
+  for (const [tag, voice, blink, closer, phase, seconds, back] of [
+    ['zh-Hans-CN', 'zh-CN', '请眨眨眼', '请靠近一些', '动作验证 · 1/4', '秒', '返回'],
+    ['id-ID', 'id-ID', 'Kedipkan mata', 'Mendekat sedikit', 'Cek gerakan · 1/4', ' dtk', 'Kembali'],
+    ['IN_id', 'id-ID', 'Kedipkan mata', 'Mendekat sedikit', 'Cek gerakan · 1/4', ' dtk', 'Kembali'],
+    ...['en-GB', 'fr-FR', ''].map(tag => [tag, 'en-US', 'Blink your eyes', 'Move a little closer', 'Motion check · 1/4', ' s', 'Back'])
+  ]) {
+    const strings = new Strings(tag)
+    assert.equal(strings.voiceLocale, voice, tag)
+    assert.equal(strings.guidance('PERFORM_ACTION', 'blink'), blink, tag)
+    assert.equal(strings.guidance('FACE_TOO_SMALL', undefined), closer, tag)
+    assert.equal(strings.phase('PERFORM_ACTION', 1, 4), phase, tag)
+    assert.equal(strings.countdownSuffix, seconds, tag)
+    assert.equal(strings.backLabel, back, tag)
   }
-  assert.equal(UI.speechGuidance('PERFORM_ACTION', 'unknown'), undefined)
-  assert.equal(UI.speechGuidance('FACE_UNSTABLE', undefined), undefined)
-  assert.equal(UI.speechGuidance('UNKNOWN', undefined), undefined)
+})
+
+test('Harmony requests the matching offline Chinese or English voice and skips Indonesian', async () => {
+  for (const [locale, person, text] of [['zh-CN', 13, '请眨眨眼'], ['en-US', 8, 'Blink your eyes']]) {
+    const service = fakeSpeech(true, locale)
+    service.speech.update(text, 1)
+    service.ready()
+    await setImmediate()
+    assert.deepEqual(service.engineOptions, [[locale, person, 1]])
+    assert.deepEqual(service.events, ['init', [text, 'voice1', 1]])
+    service.speech.close()
+  }
+  const service = fakeSpeech(true, 'id-ID')
+  service.speech.update('Kedipkan mata', 1)
+  service.ready()
+  await setImmediate()
+  assert.deepEqual(service.engineOptions, [])
+  assert.deepEqual(service.events, [])
 })
 
 test('Harmony speech keeps the latest prompt, deduplicates repeats and supports consecutive identical actions', async () => {
@@ -94,11 +135,11 @@ test('Harmony speech keeps the latest prompt, deduplicates repeats and supports 
 
 test('frontal and stable stages keep a single spoken prompt', async () => {
   const { speech, events, ready } = fakeSpeech()
-  const UI = loadNativeClass('HelloFaceVerifyPresentation')
+  const strings = new Strings('zh-CN')
   ready()
   await setImmediate()
   for (const stage of ['WAITING_FOR_FACE', 'FACE_NOT_FRONTAL', 'FACE_FORWARD', 'HOLD_STILL', 'FACE_UNSTABLE']) {
-    speech.update(UI.speechGuidance(stage, undefined), 0)
+    speech.update(strings.speechGuidance(stage, undefined), 0)
   }
   assert.deepEqual(events, ['init', ['请正对屏幕', 'voice1', 1]])
 })
@@ -173,7 +214,7 @@ test('a new Harmony speech session releases the previous finishing engine', asyn
   service.speech.update('请正对屏幕', 0)
   service.start('voice1')
   service.speech.finishCurrentPrompt()
-  const next = new service.Speech()
+  const next = new service.Speech('zh-CN')
   assert.equal(service.timers.size, 0)
   assert.deepEqual(service.events.slice(2), ['stop', 'shutdown', 'init'])
   next.close()

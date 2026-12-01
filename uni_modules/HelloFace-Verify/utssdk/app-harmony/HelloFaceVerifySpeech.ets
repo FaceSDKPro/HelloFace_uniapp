@@ -17,10 +17,13 @@ export class HelloFaceVerifySpeech {
 
   static stopFinishingPrompt(): void { HelloFaceVerifySpeech.finishingPrompt?.close(); }
 
-  constructor() {
+  constructor(language: string) {
     HelloFaceVerifySpeech.stopFinishingPrompt();
-    if (canIUse('SystemCapability.AI.TextToSpeech')) this.initialize();
-    else this.closed = true;
+    if ((language === 'zh-CN' || language === 'en-US') && canIUse('SystemCapability.AI.TextToSpeech')) {
+      this.initialize(language);
+    } else {
+      this.closed = true;
+    }
   }
 
   update(text: string | undefined, actionStep: number): void {
@@ -54,9 +57,9 @@ export class HelloFaceVerifySpeech {
     this.close();
   }
 
-  private async initialize(): Promise<void> {
+  private async initialize(language: string): Promise<void> {
     try {
-      const engine = await textToSpeech.createEngine({ language: 'zh-CN', person: 13, online: 1 });
+      const engine = await textToSpeech.createEngine({ language: language, person: language === 'zh-CN' ? 13 : 8, online: 1 });
       // The camera can close while the system voice is loading.
       if (this.closed) { try { engine.shutdown(); } catch (_) {} return; }
       this.engine = engine;
@@ -74,7 +77,7 @@ export class HelloFaceVerifySpeech {
       });
       this.speakLatest();
     } catch (_) {
-      if (!this.closed) hilog.warn(0x0000, 'HelloFaceVerify', 'Offline Chinese TTS unavailable');
+      if (!this.closed) hilog.warn(0x0000, 'HelloFaceVerify', 'Offline TTS unavailable for %{public}s', language);
       this.close();
     }
   }

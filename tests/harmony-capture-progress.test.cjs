@@ -17,13 +17,13 @@ function loadProgress(enrollment = true, timeoutMs = 3000) {
   let now = 0, nextID = 0, cancelled = 0
   const timers = new Map(), exports = {}
   vm.runInNewContext(compiled, { exports,
-    UI: { countdownSuffix: "秒" },
     systemDateTime: { TimeType: { STARTUP: 0 }, getUptime: () => now },
     setInterval(tick, interval) { assert.equal(interval, 33); timers.set(++nextID, tick); return nextID },
     clearInterval(id) { timers.delete(id) }
   }, { filename })
   const overlay = new exports.Overlay()
   Object.assign(overlay, { visible: true, canvasReady: true, captured: false,
+    strings: { countdownSuffix: "秒" },
     captureStartedAt: -1, captureTimer: -1, captureProgress: 0, draws: 0,
     actionTimer: -1, actionDeadline: -1, actionDuration: 0, actionProgress: 0, phase: "动作验证 · 1/2",
     drawMask() { this.draws++ }, flow: { isEnrollment: () => enrollment, actionTimeout: () => timeoutMs, cancel() { cancelled++ } } })

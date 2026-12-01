@@ -248,6 +248,11 @@ for (const platform of ['app-android', 'app-ios', 'app-harmony']) {
         const passed = outcome === 'PASSED'
         const result = run({ passed, outcome, ...jpeg })
         assert.equal(result.passed, passed)
+        assert.equal(result.outcome, outcome)
+        if (passed) {
+          assert.equal(result.code, 0)
+          assert.equal(result.msg, method === 'verifyFace' ? '验证通过' : '活体通过')
+        }
         assert.equal(result.frameJpegBase64, jpeg.frameJpegBase64)
         assert.equal(result.frameWidth, 540)
         assert.equal(result.frameHeight, 720)
