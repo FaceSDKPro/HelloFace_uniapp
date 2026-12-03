@@ -81,7 +81,7 @@ function verify() {
 
 1:1 验证和独立活体检测收到 SDK 结果后，仍在播放的提示可继续播报，语音资源在 2 秒后释放，结果照常回调。取消、流程报错或开启新相机时立即停播。设备语音服务或离线音色不可用时，仍可按屏幕提示操作。
 
-`verifyFace` 和 `detectLiveness` 的 `success` 返回可用的 SDK 结束帧 `frameJpegBase64`、`frameWidth`、`frameHeight`。未提供帧时三项均为 `null`。展示时可给 Base64 拼接 `data:image/jpeg;base64,` 前缀，并用 `<image mode="aspectFit">` 保留整帧。插件不保存图片；请避免记录完整结果对象。
+`enrollFace` 在用户确认保存后回传 SDK 结束帧整图。原生确认页使用 333×333 对齐图预览。录入、`verifyFace` 和 `detectLiveness` 共用 `frameJpegBase64`、`frameWidth`、`frameHeight`，无图时三项均为 `null`。展示时给 Base64 拼接 `data:image/jpeg;base64,`，用 `<image mode="aspectFit">` 保留整帧。图片仅在内存中传递，请避免记录完整结果对象。
 
 ## 活体如何组合
 
@@ -144,7 +144,7 @@ detectLiveness({
 | iOS | iOS 15+；本地构建需兼容 Swift 6.1.2 的 Xcode（16.3+） |
 | HarmonyOS | API 20+，ARM64，DevEco Studio 26 |
 
-人脸采集需真机摄像头，Web、小程序不支持。当前插件 0.4.1，底层 SDK 0.8.17。
+人脸采集需真机摄像头，Web、小程序不支持。当前插件 0.5.0，底层 SDK 0.8.18。
 
 ## 常见问题
 

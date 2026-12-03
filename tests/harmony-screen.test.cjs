@@ -6,14 +6,15 @@ const { test } = require('node:test')
 const ts = require('./helpers/typescript.cjs')
 const flush = () => new Promise(resolve => setImmediate(resolve))
 
-// Run the actual flow/window cleanup. Only the OS window and camera boundary are replaced.
-function loadFlow(brightness = -1, keepScreenOn = false, method = 'enrollFace', params = {}) {
+// Run the actual flow/window cleanup with controllable native boundaries.
+function loadFlow(brightness = -1, keepScreenOn = false, method = 'enrollFace', params = {}, saveReference = async () => {}) {
   const filename = path.resolve(__dirname, '../uni_modules/HelloFace-Verify/utssdk/app-harmony/HelloFaceVerifyCamera.ets')
   const source = fs.readFileSync(filename, 'utf8')
   const compiled = ts.transpileModule(source.slice(source.indexOf('export class CameraFlow')), {
     compilerOptions: { target: ts.ScriptTarget.ES2020, module: ts.ModuleKind.CommonJS }
   }).outputText
   const changes = [], results = [], speech = [], exports = {}
+  const image = { PixelMapFormat: { RGBA_8888: 'rgba' } }
   const prompt = { openCustomDialog: async () => {}, closeCustomDialog: async () => {} }
   const mainWindow = {
     on() {}, off() {},
@@ -24,7 +25,7 @@ function loadFlow(brightness = -1, keepScreenOn = false, method = 'enrollFace', 
     async setWindowKeepScreenOn(value) { changes.push(['keep', value]) },
     async setWindowBrightness(value) { changes.push(['brightness', value]) }
   }
-  vm.runInNewContext(compiled, { exports,
+  vm.runInNewContext(compiled, { exports, image,
     i18n: { System: { getSystemLanguage: () => 'zh-Hans' } },
     HelloFaceVerifyStrings: class { voiceLocale = 'zh-CN' },
     HelloFaceVerifySpeech: class {
@@ -33,6 +34,8 @@ function loadFlow(brightness = -1, keepScreenOn = false, method = 'enrollFace', 
       close() { speech.push('close') }
     },
     FaceFlowOutcome: { 0: 'PASSED', 1: 'NOT_MATCHED' },
+    ReferenceStore: class { save(id, feature) { return saveReference(id, feature) } },
+    util: { Base64Helper: class { encodeToStringSync(bytes) { return Buffer.from(bytes).toString('base64') } } },
     window: { WindowEventType: { WINDOW_HIDDEN: 0 }, AvoidAreaType: { TYPE_SYSTEM: 0, TYPE_NAVIGATION_INDICATOR: 1 } },
     ComponentContent: class { dispose() {} }, wrapBuilder: fn => fn, cameraDialog() {},
     Color: { Transparent: 0 }, DialogAlignment: { Center: 0 }, ImmersiveMode: { EXTEND: 0 },
@@ -40,7 +43,7 @@ function loadFlow(brightness = -1, keepScreenOn = false, method = 'enrollFace', 
     BridgeError: class extends Error {}
   }, { filename })
   const flow = new exports.CameraFlow({}, mainWindow, { close() {} }, method, params, undefined, () => {}, result => results.push(result))
-  return { flow, mainWindow, changes, results, speech }
+  return { flow, mainWindow, changes, results, speech, image }
 }
 
 test('Harmony screen: capture and restore original window brightness, including system-following mode', async () => {
@@ -104,6 +107,80 @@ test('Harmony screen: cancelling before screen setup finishes never applies late
   await flush()
   assert.deepEqual(changes, [['keep', true], ['keep', false]])
   assert.equal(results.length, 1)
+})
+
+test('Harmony enrollment preview passes the SDK pixels to ImageKit as RGBA', async () => {
+  const { flow, image } = loadFlow()
+  const pixels = new Uint8Array([255, 0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255, 255, 255, 255, 255])
+  const photo = { release: async () => {} }
+  let shown
+  image.createPixelMap = async (buffer, options) => {
+    assert.equal(buffer, pixels.buffer)
+    assert.equal(options.srcPixelFormat, image.PixelMapFormat.RGBA_8888)
+    assert.equal(options.pixelFormat, image.PixelMapFormat.RGBA_8888)
+    assert.deepEqual([options.size.width, options.size.height], [2, 2])
+    return photo
+  }
+  flow.onCapture = (preview, ready) => { if (ready) shown = preview }
+  flow.result({ isPassed: () => true, feature: 'sample', alignedRgba: pixels.buffer, alignedSide: 2 })
+  await flush()
+  assert.equal(shown, photo)
+})
+
+test('Harmony releases a late enrollment preview once after retake or cancellation', async () => {
+  for (const action of ['retake', 'cancel']) {
+    const { flow, image } = loadFlow()
+    const shown = []
+    let finishPreview, releases = 0
+    const sample = { isPassed: () => true, feature: 'sample', alignedRgba: new ArrayBuffer(4), alignedSide: 1 }
+    image.createPixelMap = () => new Promise(resolve => { finishPreview = resolve })
+    flow.onCapture = (preview, ready) => { if (ready) shown.push(preview) }
+    flow.result(sample)
+    await flush()
+    if (action === 'retake') {
+      flow.restart = async () => {}
+      flow.retake()
+      flow.result({ ...sample, feature: 'next', alignedRgba: undefined })
+    } else {
+      flow.cancel()
+    }
+    await flush()
+    finishPreview({ release: async () => { releases++ } })
+    await flush()
+    flow.cancel()
+    await flush()
+    assert.deepEqual(shown, action === 'retake' ? [undefined] : [])
+    assert.equal(releases, 1)
+  }
+})
+
+test('Harmony enrollment returns only the confirmed attempt and its optional SDK frame', async () => {
+  const jpeg = new Uint8Array([255, 216, 255, 217]).buffer
+  for (const withFrame of [true, false]) {
+    let finishSave
+    const { flow, results } = loadFlow(-1, false, 'enrollFace', { faceID: 'u' }, (id, feature) => {
+      assert.deepEqual([id, feature], ['u', 'confirmed'])
+      return new Promise(resolve => { finishSave = resolve })
+    })
+    const passed = { isPassed: () => true, outcome: 0 }
+    flow.captured = { ...passed, feature: 'discarded', frameJpeg: jpeg, frameWidth: 720, frameHeight: 540 }
+    flow.restart = async () => {}
+    flow.retake()
+    assert.equal(flow.captured, undefined)
+    flow.captured = { ...passed, feature: 'confirmed', alignedSide: 333,
+      ...(withFrame ? { frameJpeg: jpeg, frameWidth: 540, frameHeight: 720 } : {}) }
+    flow.confirm()
+    flow.cancel()
+    await flush()
+    assert.equal(results.length, 0)
+    finishSave()
+    await flush()
+    assert.equal(results.length, 1)
+    const [event, code, , data] = JSON.parse(results[0])
+    assert.deepEqual([event, code, data.feature], ['result', 'OK', 'confirmed'])
+    assert.deepEqual([data.frameJpegBase64, data.frameWidth, data.frameHeight], withFrame
+      ? ['/9j/2Q==', 540, 720] : [undefined, undefined, undefined])
+  }
 })
 
 test('Harmony verification and liveness return their result while speech is finishing', async () => {

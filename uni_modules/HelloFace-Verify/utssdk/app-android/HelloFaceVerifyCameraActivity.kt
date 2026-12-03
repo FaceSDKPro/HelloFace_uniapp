@@ -3,7 +3,6 @@ package uts.sdk.modules.HelloFaceVerify
 import android.Manifest
 import android.content.pm.PackageManager
 import android.content.res.Resources
-import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.Matrix
 import android.os.Bundle
@@ -59,8 +58,7 @@ class HelloFaceVerifyCameraActivity : ComponentActivity() {
     private var analysis: ImageAnalysis? = null
     private var displayPreview: Preview? = null
     private val analyzer = Executors.newSingleThreadExecutor()
-    private var aligned: Bitmap? = null
-    private var capturedFeature: String? = null
+    private var captured: FaceCaptureResult? = null
     @Volatile private var generation = 0
     @Volatile private var acceptingFrames = false
     private var stopping = false
@@ -177,9 +175,7 @@ class HelloFaceVerifyCameraActivity : ComponentActivity() {
                             .put("similarity", if (current.method == "verifyFace") result.similarity ?: JSONObject.NULL else JSONObject.NULL)
                             .put("livenessScore", result.livenessScore ?: JSONObject.NULL)
                         result.frameJpeg?.let { jpeg ->
-                            data.put("frameJpegBase64", Base64.encodeToString(jpeg, Base64.NO_WRAP))
-                                .put("frameWidth", result.frameWidth)
-                                .put("frameHeight", result.frameHeight)
+                            data.putFrame(jpeg, result.frameWidth, result.frameHeight)
                         }
                         finishResult(data)
                     }
@@ -253,7 +249,7 @@ class HelloFaceVerifyCameraActivity : ComponentActivity() {
     }
 
     private fun update(progress: FaceFlowProgress) {
-        if (!active() || capturedFeature != null) return
+        if (!active() || captured != null) return
         val action = progress.action?.let { actionName(it) }
         val stage = progress.stage.name
         screen.showProgress(stage, action, progress.stepNumber, progress.stepCount)
@@ -264,19 +260,19 @@ class HelloFaceVerifyCameraActivity : ComponentActivity() {
     }
 
     private fun confirmCapture(result: FaceCaptureResult) {
-        if (!active() || capturedFeature != null) return
-        aligned = result.alignedFace // The SDK creates a Bitmap; read it only once.
-        capturedFeature = result.feature
+        if (!active() || captured != null) return
+        val photo = result.alignedFace // The SDK creates a Bitmap; read it only once.
+        captured = result
         stopAnalysis {
-            if (active()) screen.showConfirmation(aligned, current.params.optString("camera", "front") == "front")
+            if (active() && captured === result) screen.showConfirmation(photo, current.params.optString("camera", "front") == "front")
         }
     }
     private fun retake() {
-        if (!active() || current.committing || capturedFeature == null) return
+        if (!active() || current.committing || captured == null) return
         generation++ // Ignore cancellation and queued progress from the completed attempt.
         request?.cancel(); request = null
         val previousSDK = sdk; sdk = null
-        screen.clearPhoto(); aligned = null; capturedFeature = null
+        screen.clearPhoto(); captured = null
         screen.showLive()
         stopAnalysis {
             previousSDK?.close()
@@ -284,18 +280,27 @@ class HelloFaceVerifyCameraActivity : ComponentActivity() {
         }
     }
     private fun confirm() {
-        val feature = capturedFeature ?: return
+        val result = captured ?: return
         if (!active() || current.committing) return
+        val feature = result.feature
         current.committing = true; screen.showSaving()
         HelloFaceVerifyNative.worker.execute {
             try {
                 ReferenceStore(applicationContext).save(current.params.getString("faceID"), feature)
-                HelloFaceVerifyNative.finish(jobID, HelloFaceVerifyNative.envelope(data = JSONObject()
-                    .put("feature", feature).put("passed", true).put("outcome", "PASSED")))
             } catch (error: Exception) {
                 HelloFaceVerifyNative.finish(jobID, HelloFaceVerifyNative.envelope("error", "STORAGE_ERROR", error.message ?: "Unable to save reference"))
+                return@execute
             }
+            val data = JSONObject().put("feature", feature).put("passed", true).put("outcome", "PASSED")
+            result.frameJpeg?.let { jpeg -> data.putFrame(jpeg, result.frameWidth, result.frameHeight) }
+            HelloFaceVerifyNative.finish(jobID, HelloFaceVerifyNative.envelope(data = data))
         }
+    }
+    private fun JSONObject.putFrame(jpeg: ByteArray, width: Int, height: Int) {
+        if (jpeg.isEmpty() || width !in 1..720 || height !in 1..720) return
+        put("frameJpegBase64", Base64.encodeToString(jpeg, Base64.NO_WRAP))
+        put("frameWidth", width)
+        put("frameHeight", height)
     }
     private fun finishResult(data: JSONObject) {
         if (!active()) return
@@ -322,7 +327,6 @@ class HelloFaceVerifyCameraActivity : ComponentActivity() {
         restoreBrightness()
         shutdownCamera()
         if (::screen.isInitialized) screen.clearPhoto()
-        aligned = null; capturedFeature = null
         if (::current.isInitialized && HelloFaceVerifyNative.job?.id == jobID && !current.committing) {
             HelloFaceVerifyNative.finish(jobID, HelloFaceVerifyNative.envelope("error", "CANCELLED", "Camera closed"))
         }
@@ -348,6 +352,7 @@ class HelloFaceVerifyCameraActivity : ComponentActivity() {
         shutdownCallbacks.add(completion)
         if (shutdownCallbacks.size > 1) return
         stopping = true
+        captured = null
         speech?.close(); speech = null
         if (::screen.isInitialized) screen.clearPhoto()
         restoreBrightness()

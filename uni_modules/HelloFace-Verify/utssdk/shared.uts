@@ -187,9 +187,10 @@ export function createDispatcher(method: string, faceID: string,
     const resultExists = method == 'getFaceStatue' ? (exists ?? false) : null
     const similarity: number | null = method == 'verifyFace' ? score(data ?? null, 'similarity') : null
     const livenessScore: number | null = recognitionMethod ? score(data ?? null, 'livenessScore') : null
-    const frameJpeg = recognitionMethod ? (data?.getString('frameJpegBase64') ?? '') : ''
-    const width = recognitionMethod ? (data?.getNumber('frameWidth') ?? 0) : 0
-    const height = recognitionMethod ? (data?.getNumber('frameHeight') ?? 0) : 0
+    const canReturnFrame = recognitionMethod || (method == 'enrollFace' && didPass)
+    const frameJpeg = canReturnFrame ? (data?.getString('frameJpegBase64') ?? '') : ''
+    const width = canReturnFrame ? (data?.getNumber('frameWidth') ?? 0) : 0
+    const height = canReturnFrame ? (data?.getNumber('frameHeight') ?? 0) : 0
     const hasFrame = validFrame(frameJpeg, width, height)
     const frameJpegBase64: string | null = hasFrame ? frameJpeg : null
     const frameWidth: number | null = hasFrame ? width : null

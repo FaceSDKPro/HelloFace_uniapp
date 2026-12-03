@@ -325,7 +325,6 @@ export class CameraFlow {
   private ended: boolean = false;
   private rotation: number = 0;
   private captured: FaceFlowResult | undefined = undefined;
-  private photo: image.PixelMap | undefined = undefined;
   private stopTask: Promise<void> | undefined = undefined;
   private surfaceID: string = '';
   private generation: number = 0;
@@ -540,36 +539,40 @@ export class CameraFlow {
   }
   private result(value: FaceFlowResult): void {
     if (this.ended || this.captured !== undefined) return;
-    if (this.method === 'enrollFace' && value.isPassed() && value.feature !== undefined) {
-      this.captured = value;
-      this.accepting = false;
-      this.stopCamera().then(async (): Promise<void> => {
-        if (this.ended) return;
-        if (value.alignedRgba !== undefined) {
-          try {
-            this.photo = await image.createPixelMap(value.alignedRgba, {
-              size: { width: value.alignedSide, height: value.alignedSide },
-              // SDK 提供 RGBA；省略输入格式时系统按 BGRA 读取，确认照片会红蓝互换。
-              srcPixelFormat: image.PixelMapFormat.RGBA_8888,
-              pixelFormat: image.PixelMapFormat.RGBA_8888, editable: false });
-            this.previews.push(this.photo);
-          } catch (_) {
-            // Like Android/iOS: keep the confirmation screen available for a retake.
-            this.photo = undefined;
-          }
-        }
-        if (this.ended) { if (this.photo !== undefined) this.releasePreview(this.photo); return; }
-        this.onCapture(this.photo, true);
-      }).catch((error: Error): void => { this.fail(error); });
-    } else {
-      this.finish(envelope('result', 'OK', '', this.resultData(value)), !this.isEnrollment());
+    const enrollment = this.isEnrollment();
+    if (!enrollment || !value.isPassed() || value.feature === undefined) {
+      this.finish(envelope('result', 'OK', '', this.resultData(value, !enrollment)), !enrollment);
+      return;
     }
+    this.captured = value;
+    this.showConfirmation(value).catch((error: Error): void => { this.fail(error); });
+  }
+  private async showConfirmation(value: FaceFlowResult): Promise<void> {
+    await this.stopCamera();
+    if (this.captured !== value) return;
+    let photo: image.PixelMap | undefined = undefined;
+    const rgba = value.alignedRgba;
+    if (rgba !== undefined) {
+      try {
+        photo = await image.createPixelMap(rgba, {
+          size: { width: value.alignedSide, height: value.alignedSide },
+          // SDK 提供 RGBA；省略输入格式时系统按 BGRA 读取，确认照片会红蓝互换。
+          srcPixelFormat: image.PixelMapFormat.RGBA_8888,
+          pixelFormat: image.PixelMapFormat.RGBA_8888, editable: false });
+        this.previews.push(photo);
+      } catch (_) { /* 预览不可用时仍可重拍。 */ }
+    }
+    if (this.captured !== value) {
+      if (photo !== undefined) this.releasePreview(photo);
+      return;
+    }
+    this.onCapture(photo, true);
   }
   retake(): void {
     if (this.ended || this.committing || this.restarting || this.captured === undefined) return;
     this.restarting = true; this.generation++;
     this.request?.cancel(); this.request = undefined;
-    this.captured = undefined; this.photo = undefined;
+    this.captured = undefined;
     this.onCapture(undefined, false);
     this.startup = this.restart().catch((error: Error): void => { this.fail(error); });
   }
@@ -582,24 +585,24 @@ export class CameraFlow {
     const index = this.previews.indexOf(photo);
     if (index < 0) return;
     this.previews.splice(index, 1);
-    if (this.photo === photo) this.photo = undefined;
     photo.release().catch((): void => {});
   }
   confirm(): void {
-    if (this.ended || this.committing || this.captured?.feature === undefined) return;
+    const value = this.captured;
+    if (this.ended || this.committing || value === undefined || value.feature === undefined) return;
     // 保存进入提交阶段后不接受取消，避免已写入基准却向业务报告“已取消”。
     this.committing = true;
-    const value = this.captured;
-    new ReferenceStore(this.context).save(this.params.faceID, value.feature ?? '').then((): void => {
-      this.finish(envelope('result', 'OK', '', this.resultData(value)));
+    new ReferenceStore(this.context).save(this.params.faceID, value.feature).then((): void => {
+      this.finish(envelope('result', 'OK', '', this.resultData(value, true)));
     }, (error: Error): void => { this.fail(error); });
   }
   cancel(): void { if (!this.committing) this.finish(envelope('error', 'CANCELLED', 'Face operation cancelled')); }
-  private resultData(value: FaceFlowResult): NativeData {
+  private resultData(value: FaceFlowResult, includeFrame: boolean): NativeData {
     const data: NativeData = { feature: this.method === 'enrollFace' ? value.feature : undefined, passed: value.isPassed(),
       outcome: FaceFlowOutcome[value.outcome], similarity: this.method === 'verifyFace' ? value.similarity : undefined, livenessScore: value.livenessScore };
+    if (!includeFrame || value.frameWidth < 1 || value.frameWidth > 720 || value.frameHeight < 1 || value.frameHeight > 720) return data;
     const jpeg = value.frameJpeg;
-    if (this.method !== 'enrollFace' && jpeg !== undefined) {
+    if (jpeg !== undefined && jpeg.byteLength > 0) {
       try {
         data.frameJpegBase64 = new util.Base64Helper().encodeToStringSync(new Uint8Array(jpeg));
         data.frameWidth = value.frameWidth;
@@ -614,7 +617,8 @@ export class CameraFlow {
   private finish(response: string, keepSpeech: boolean = false): void {
     if (this.ended) return;
     // 先屏蔽旧事件，再释放相机/窗口；释放完成后才能归还原生操作槽。
-    this.ended = true; this.generation++; this.accepting = false; this.request?.cancel();
+    this.ended = true; this.generation++; this.accepting = false; this.captured = undefined;
+    this.request?.cancel();
     let finishPrompt = false;
     try { finishPrompt = keepSpeech && this.mainWindow.isWindowShowing(); } catch (_) {}
     if (finishPrompt) this.speech?.finishCurrentPrompt();
@@ -652,6 +656,5 @@ export class CameraFlow {
     }
     await this.restoreScreen();
     this.previews.slice().forEach((photo: image.PixelMap): void => { this.releasePreview(photo); });
-    this.photo = undefined; this.captured = undefined;
   }
 }

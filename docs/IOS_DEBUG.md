@@ -2,7 +2,7 @@
 
 规范源码位于 `uni_modules/HelloFace-Verify/utssdk/app-ios`。根 Vue 示例与独立 uvue 示例调用同一套公开 API，修改插件后执行 `npm run demo:prepare` 同步副本。
 
-录入、验证、独立活体及特征管理使用同一套 [公开 API](API.md)。iOS 使用 AVFoundation 管理相机、Keychain 保护基准，并负责亮度恢复、重拍、取消及后台释放。结果卡按比例显示回调中的 [结束帧](API.md#验证与活体的结束帧)。
+录入、验证、独立活体及特征管理使用同一套 [公开 API](API.md)。iOS 使用 AVFoundation 管理相机、Keychain 保护基准，并负责亮度恢复、重拍、取消及后台释放。结果卡按比例显示回调中的 [结束帧](API.md#相机结束帧)。
 
 ## 开发检查
 

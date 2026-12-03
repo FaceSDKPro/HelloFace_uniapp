@@ -32,7 +32,7 @@ export type FaceResult = {
   similarity: number | null,
   /** 验证/独立活体返回 SDK 活体分数，未产生时为 null；不得用分数覆盖 passed。 */
   livenessScore: number | null,
-  /** verifyFace / detectLiveness 的结束帧整图，标准 JPEG Base64。未产生帧时为 null。 */
+  /** 确认录入后、验证或独立活体的 SDK 结束帧整图，标准 JPEG Base64。无图时为 null。 */
   frameJpegBase64: string | null,
   /** JPEG 宽度（像素），无图时为 null。 */
   frameWidth: number | null,

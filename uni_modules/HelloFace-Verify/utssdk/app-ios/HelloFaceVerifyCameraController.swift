@@ -210,15 +210,8 @@ final class HelloFaceVerifyCameraController: UIViewController {
             }
             screen.showConfirmation(image: photo, mirrored: isFront)
         } else {
-            var data = Self.data(value)
-            if method != "enrollFace" {
-                data.removeValue(forKey: "feature")
-                if let jpeg = value.frameJPEG {
-                    data["frameJpegBase64"] = jpeg.base64EncodedString()
-                    data["frameWidth"] = value.frameWidth
-                    data["frameHeight"] = value.frameHeight
-                }
-            }
+            var data = Self.data(value, includeFrame: method != "enrollFace")
+            if method != "enrollFace" { data.removeValue(forKey: "feature") }
             if method == "detectLiveness" { data.removeValue(forKey: "similarity") }
             finish(HelloFaceVerifyOperation.envelope("result", "OK", "", data), keepSpeech: method != "enrollFace")
         }
@@ -238,7 +231,10 @@ final class HelloFaceVerifyCameraController: UIViewController {
         guard !ended, !saving, let value = captured, let feature = value.feature, let faceID = params["faceID"] as? String else { return }
         // 开始写入后不再接受取消，避免已保存基准却向业务返回“已取消”。
         saving = true; screen.showSaving()
-        do { try ReferenceStore.save(faceID, feature); finish(HelloFaceVerifyOperation.envelope("result", "OK", "", Self.data(value))) }
+        do {
+            try ReferenceStore.save(faceID, feature)
+            finish(HelloFaceVerifyOperation.envelope("result", "OK", "", Self.data(value, includeFrame: true)))
+        }
         catch { fail("STORAGE_ERROR", error.localizedDescription) }
     }
     @objc func cancel() { if !saving { fail("CANCELLED", "Face operation cancelled") } }
@@ -275,11 +271,18 @@ final class HelloFaceVerifyCameraController: UIViewController {
     private func restoreIdleTimer() {
         if let previous = previousIdleTimer { UIApplication.shared.isIdleTimerDisabled = previous; previousIdleTimer = nil }
     }
-    private static func data(_ value: FaceFlowResult) -> [String: Any] {
-        ["passed": value.passed, "outcome": outcomeName(value.outcome),
-         "feature": value.feature as Any? ?? NSNull(),
-         "similarity": value.similarity as Any? ?? NSNull(),
-         "livenessScore": value.livenessScore as Any? ?? NSNull()]
+    private static func data(_ value: FaceFlowResult, includeFrame: Bool) -> [String: Any] {
+        var data: [String: Any] = ["passed": value.passed, "outcome": outcomeName(value.outcome),
+                                   "feature": value.feature as Any? ?? NSNull(),
+                                   "similarity": value.similarity as Any? ?? NSNull(),
+                                   "livenessScore": value.livenessScore as Any? ?? NSNull()]
+        if includeFrame, (1...720).contains(value.frameWidth), (1...720).contains(value.frameHeight),
+           let jpeg = value.frameJPEG, !jpeg.isEmpty {
+            data["frameJpegBase64"] = jpeg.base64EncodedString()
+            data["frameWidth"] = value.frameWidth
+            data["frameHeight"] = value.frameHeight
+        }
+        return data
     }
     private static func outcomeName(_ outcome: FaceFlowOutcome) -> String {
         switch outcome {

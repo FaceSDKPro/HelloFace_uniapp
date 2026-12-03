@@ -4,7 +4,7 @@
 
 ## 首次准备
 
-1. 安装 HBuilderX 5.34+ 的鸿蒙运行扩展及 DevEco Studio，在 HBuilderX「设置 → 运行配置」中配置 DevEco 路径。macOS 默认路径为 `/Applications/DevEco-Studio.app`。插件使用真实 SDK 0.8.17，要求 ARM64、API 20+。
+1. 安装 HBuilderX 5.34+ 的鸿蒙运行扩展及 DevEco Studio，在 HBuilderX「设置 → 运行配置」中配置 DevEco 路径。macOS 默认路径为 `/Applications/DevEco-Studio.app`。插件使用真实 SDK 0.8.18，要求 ARM64、API 20+。
 
    两套示例已在 `manifest.json` 的 `app-harmony.distribute` 设置 `"compatibleSdkVersion": "6.0.0(20)"`，HBuilderX 会把它应用到生成工程的各个 product。API 20 对应 HarmonyOS 6.0.0，作为最低版本时不支持鸿蒙 5；较新系统满足最低版本条件，功能仍需真机验收。不要降低真实 SDK HAR 的最低版本声明，也不要只修改会被覆盖的 `unpackage` 文件。这个配置解决 `00306004` / `MergeProfile` 的 API 13 与 20 冲突；签名证书需另行配置。
 2. 在手机开启开发者模式与 USB 调试，通过 USB 连接并确认调试授权，再查询设备与 API 版本：
@@ -55,7 +55,7 @@ uvue / UTS / 混编 ArkTS：先以 debug 模式运行成功，在 HBuilderX 运�
 | `utssdk/shared.uts` 的 `createDispatcher` | 过程事件、终态去重、success/fail/complete、code/msg |
 | `app-harmony/HelloFaceVerifyNative.ets` 的 `invoke` / `execute` | busy、generation、权限等待及取消隔离 |
 | `app-harmony/HelloFaceVerifyCamera.ets` 的 `open` / `confirm` / `finish` / `shutdown` | SDK 结果、确认保存、相机释放及对话框收尾 |
-| 同文件的 `result` → `image.createPixelMap` | 录入确认照片；SDK 的 `alignedRgba` 必须显式指定 `srcPixelFormat: RGBA_8888`，仅设置输出 `pixelFormat` 会红蓝互换 |
+| 同文件的 `showConfirmation` → `image.createPixelMap` | 录入确认预览使用 SDK 的 `alignedRgba`，输入格式为 `RGBA_8888`。重拍或退出后才生成的预览会立即释放 |
 | 同文件 `FaceCameraDialog.updateCaptureProgress` / `resetCaptureProgress` | 录入稳定圆环；只在 `HOLD_STILL` 阶段按 700 毫秒显示提示，检查异常阶段和离页后的定时器清理；满圈不会触发录入成功 |
 | 同文件 `CameraFlow.prepareScreen` / `restoreScreen` | 进入相机页的满亮和原值恢复；`screenTask` 串行处理快速取消，保留原来的 `-1` 跟随系统策略，可用 HiLog 的 `OnSetWindowBrightness` 核对数值和结果 |
 | `app-harmony/ReferenceStore.ets` / `FaceImageImporter.ets` | HUKS 加密存储及外部图片提取错误 |

@@ -113,12 +113,15 @@ for (const platform of ['app-android', 'app-ios', 'app-harmony']) {
     const { api, calls } = load(platform)
     let progress, result
     api.enrollFace({ faceID: 'u', onProgress: value => { progress = value }, success: value => { result = value } })
-    calls[0].reply(JSON.stringify({ event: 'progress', code: 'OK', data: { stage: 'WAITING_FOR_FACE' } }))
+    const frame = { frameJpegBase64: '/9j/2Q==', frameWidth: 540, frameHeight: 720 }
+    calls[0].reply(JSON.stringify({ event: 'progress', code: 'OK', data: { stage: 'WAITING_FOR_FACE', ...frame } }))
     assert.strictEqual(progress.action, null)
-    calls[0].reply(JSON.stringify({ event: 'result', code: 'OK', data: { passed: false, outcome: 'NO_FACE_TIMEOUT' } }))
+    assert.strictEqual(progress.frameJpegBase64, undefined)
+    calls[0].reply(JSON.stringify({ event: 'result', code: 'OK', data: { passed: false, outcome: 'NO_FACE_TIMEOUT', ...frame } }))
     assert.strictEqual(result.feature, null)
     assert.strictEqual(result.passed, false)
     assert.strictEqual(result.similarity, null)
+    assert.deepEqual([result.frameJpegBase64, result.frameWidth, result.frameHeight], [null, null, null])
   })
   test(`${platform}: rejects invalid input before opening native UI`, () => {
     const { api, calls } = load(platform)
@@ -234,24 +237,28 @@ for (const platform of ['app-android', 'app-ios', 'app-harmony']) {
     assert.deepEqual([success, fail, complete, progress], [1, 0, 1, 0])
   })
 
-  test(`${platform}: recognition returns the terminal JPEG and treats missing frame data as optional`, () => {
+  test(`${platform}: camera results return the terminal JPEG and treat missing frame data as optional`, () => {
     const { api, calls } = load(platform)
     const jpeg = { frameJpegBase64: '/9j/2Q==', frameWidth: 540, frameHeight: 720 }
-    for (const method of ['verifyFace', 'detectLiveness']) {
+    for (const method of ['enrollFace', 'verifyFace', 'detectLiveness']) {
+      const enrollment = method === 'enrollFace'
       const run = data => {
-        let result
-        api[method]({ faceID: 'u', success: value => { result = value } })
-        calls.at(-1).reply(JSON.stringify({ event: 'result', code: 'OK', data }))
+        let result, completed
+        api[method]({ faceID: 'u', success: value => { result = value }, complete: value => { completed = value } })
+        const feature = enrollment ? 'saved-reference' : undefined
+        calls.at(-1).reply(JSON.stringify({ event: 'result', code: 'OK', data: { ...data, feature } }))
+        assert.equal(result, completed)
+        assert.equal(result.feature, feature ?? null)
         return result
       }
-      for (const outcome of ['PASSED', 'SPOOF_DETECTED', 'NO_FACE_TIMEOUT']) {
+      for (const outcome of enrollment ? ['PASSED'] : ['PASSED', 'SPOOF_DETECTED', 'NO_FACE_TIMEOUT']) {
         const passed = outcome === 'PASSED'
         const result = run({ passed, outcome, ...jpeg })
         assert.equal(result.passed, passed)
         assert.equal(result.outcome, outcome)
         if (passed) {
           assert.equal(result.code, 0)
-          assert.equal(result.msg, method === 'verifyFace' ? '验证通过' : '活体通过')
+          assert.equal(result.msg, { enrollFace: '录入成功', verifyFace: '验证通过', detectLiveness: '活体通过' }[method])
         }
         assert.equal(result.frameJpegBase64, jpeg.frameJpegBase64)
         assert.equal(result.frameWidth, 540)

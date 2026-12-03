@@ -66,7 +66,7 @@ detectLiveness({
 | `onProgress` | function | 可选 | 过程通知；原生页面已提供提示，可不传 |
 | `success / fail / complete` | function | 可选 | 见回调约定 |
 
-录入固定为“采集 → 预览 → 确认保存”。重新采集或确认前取消不会替换原基准。下文两种超时参数用于验证和独立活体，录入不接受它们，也不支持跳过确认。
+录入固定为“采集 → 预览 → 确认保存”。确认保存成功后，`success` 返回 HF1 特征和可用的 [SDK 结束帧整图](#相机结束帧)。重新采集或确认前取消不会替换原基准。下文两种超时参数用于验证和独立活体，录入不接受它们，也不支持跳过确认。
 
 ### verifyFace(options)
 
@@ -142,7 +142,7 @@ getFaceStatue({
 
 三者沿用 `success / fail / complete`，返回 `void`。独立活体与图片提取不绑定用户，回调 `faceID` 为空串；状态查询返回归一化后的输入标识。独立活体支持进度与 `cancel()`，参数限制及后台释放/亮度恢复与验证共用。取消只作用于相机，不取消图片提取或存储操作；操作槽未释放前其他调用仍返回 104。
 
-独立活体接口在 `actions` 为空时执行静默活体，传入动作时按顺序执行挑战。需要单独控制身份比对的静默活体和动作挑战时，使用 `verifyFace`。参见 [SDK 0.8.17 的活体与 1:1 验证说明](https://github.com/FaceSDKPro/HelloFace/blob/0.8.17/platforms/Harmony/SDK.zh-CN.md#活体与-11-验证)。
+独立活体接口在 `actions` 为空时执行静默活体，传入动作时按顺序执行挑战。需要单独控制身份比对的静默活体和动作挑战时，使用 `verifyFace`。参见 [SDK 0.8.18 的活体与 1:1 验证说明](https://github.com/FaceSDKPro/HelloFace/blob/eec56940e707d5ce6f8a9708f975ea4ea72d86f0/platforms/Harmony/SDK.zh-CN.md#活体与-11-验证)。
 
 Vue/uvue 首页在“1:1 人脸验证”下方提供“独立活体检测”卡片，点击“开始活体检测”即可演示；无需先录入或填写 faceID。该卡片单独保存动作开关和勾选结果，关闭动作时只做静默活体，打开时追加所选动作，默认眨眼、点头，至少保留一项。`detectLiveness({ actions: [] })` 是有效的静默活体调用，现有接口没有“两种活体都关闭”的状态；“两个都关闭应报参数错误”不适用于当前契约。身份验证的两个开关都关闭时，`verifyFace` 仍按既有约定只比对身份。
 
@@ -239,7 +239,7 @@ setFaceFeature({ faceID: 'user-001', feature: savedFeature, featureSpaceID: save
 | `outcome` | string / null | SDK 业务结果，未产生为 null |
 | `similarity` | number / null | 仅验证返回实际相似度；其他接口、未产生或非有限值为 null |
 | `livenessScore` | number / null | 验证/独立活体返回实际活体分数；其他接口、未产生或非有限值为 null |
-| `frameJpegBase64` | string / null | 验证或独立活体产生的结束帧 JPEG |
+| `frameJpegBase64` | string / null | 确认录入、验证或独立活体产生的结束帧 JPEG 整图 |
 | `frameWidth` / `frameHeight` | number / null | 结束帧的像素宽高 |
 | `feature` | string / null | 录入、读取、同步、图片提取返回 HF1；验证、独立活体、状态查询不返回特征 |
 | `featureSpaceID` | string | 当前 SDK 的特征空间，跨设备传递时保留 |
@@ -284,9 +284,11 @@ setFaceFeature({ faceID: 'user-001', feature: savedFeature, featureSpaceID: save
 
 `getFaceStatue` 的结果额外包含可选布尔字段 `exists`，其他接口为 null；不会为查询返回 `feature`。
 
-### 验证与活体的结束帧
+### 相机结束帧
 
-`verifyFace` 和 `detectLiveness` 在 `success` 的 `FaceResult` 中提供以下字段。通过、未通过及无人脸超时等正常业务终态均可能有结束帧。录入、进度、取消和运行错误不会返回结束帧。
+`enrollFace` 在用户确认并保存成功后回传该次采集的 SDK 结束帧整图。原生确认页使用 333×333 对齐图预览。SDK 保留整帧画面和宽高比，长边最多 720 像素。
+
+`verifyFace` 和 `detectLiveness` 的通过、未通过及无人脸超时等正常业务终态均可能有结束帧。三个接口共用以下 `FaceResult` 字段。进度、取消和运行错误不携带图片。
 
 | 字段 | 值 |
 | --- | --- |
@@ -296,7 +298,7 @@ setFaceFeature({ faceID: 'user-001', feature: savedFeature, featureSpaceID: save
 缺图、图片数据格式异常或尺寸无效时，三个字段均为 `null`，回调仍提供本次判定和可用分数。业务继续用 `passed === true` 判断通过。两个 Demo 将整帧等比显示在结果卡右侧，缺图或解码失败时保留判定和分数，开始下一次调用或离页时清除预览。插件只在内存中传递图片，调用方展示时可拼接 Data URL，避免把完整回调结果写入日志。
 
 ```js
-verifyFace({
+enrollFace({
   faceID: 'user-001',
   success: result => {
     const src = result.frameJpegBase64 == null

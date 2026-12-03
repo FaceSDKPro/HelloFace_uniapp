@@ -387,7 +387,7 @@ for (const file of ['pages/index/index.vue', 'demo-uni-app-x/pages/index/index.u
     assert.deepEqual(Array.from(calls[2].options.actions), ['nodHead'])
   })
 
-  test(`${file}: enrollment calls the plugin directly without retaining biometric features`, () => {
+  test(`${file}: enrollment displays the full frame without retaining the feature`, () => {
     const { state, calls } = loadPage(file)
     state.enroll()
     state.enroll()
@@ -396,12 +396,14 @@ for (const file of ['pages/index/index.vue', 'demo-uni-app-x/pages/index/index.u
     assert.equal(calls[0].name, 'enrollFace')
     assert.equal(calls[0].options.overwrite, true)
     calls[0].options.success({ code: 0, msg: '录入成功', errMsg: 'enrollFace:ok', faceID: 'demo-user', passed: true,
-      outcome: 'PASSED', feature: 'private-test-feature' })
+      outcome: 'PASSED', feature: 'private-test-feature', frameJpegBase64: '/9j/2Q==', frameWidth: 540, frameHeight: 720 })
     calls[0].options.complete({})
     assert.equal(state.resultCode, 0)
     assert.equal(state.resultStatus, '录入成功')
     assert.equal(state.resultText, 'faceID: demo-user\npassed: true\noutcome: PASSED')
     assert.equal(state.resultScrollTarget, 'demo-result')
+    assert.equal(state.resultFrames[0].src, 'data:image/jpeg;base64,/9j/2Q==')
+    assert.deepEqual([state.resultFrames[0].width, state.resultFrames[0].height], [90, 120])
     assert.ok(!JSON.stringify(state).includes('private-test-feature'))
   })
 

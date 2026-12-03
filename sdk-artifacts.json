@@ -1,29 +1,29 @@
 {
-  "version": "0.8.17",
+  "version": "0.8.18",
   "repository": "FaceSDKPro/HelloFace",
-  "commit": "adae462757643175fd94364854c286893e033145",
+  "commit": "eec56940e707d5ce6f8a9708f975ea4ea72d86f0",
   "artifacts": [
     {
       "platform": "android",
-      "source": "platforms/Android/maven-repository/io/github/facesdkpro/hiface-android/0.8.17/hiface-android-0.8.17.aar",
-      "destination": "app-android/libs/hiface-0.8.17.aar",
-      "sha256": "4b884c3f2cf0620adf9891c86d753aa3f16940c82d0b76740c7bf763ebe8b65e",
-      "size": 10635286,
+      "source": "platforms/Android/maven-repository/io/github/facesdkpro/hiface-android/0.8.18/hiface-android-0.8.18.aar",
+      "destination": "app-android/libs/hiface-0.8.18.aar",
+      "sha256": "54470db49c27ed10ff5f70ec1ebcdd04ce93367ffddc7ecc490d9ff75e2fa0c7",
+      "size": 10682795,
       "lfs": true
     },
     {
       "platform": "harmony",
-      "source": "platforms/Harmony/libs/hiface-0.8.17.har",
-      "destination": "app-harmony/libs/hiface-0.8.17.har",
-      "sha256": "259390ae24ac0ec39d150d22f10e3ced59bdbeedb2e84f6d92d05897b795557c",
-      "size": 9401389,
+      "source": "platforms/Harmony/libs/hiface-0.8.18.har",
+      "destination": "app-harmony/libs/hiface-0.8.18.har",
+      "sha256": "2e1e582dbccd418846d5e9fa43d892daaf7997cefcf15b5fcf2d289be7af4f3c",
+      "size": 9452807,
       "lfs": true
     },
     {
       "platform": "ios",
       "source": "platforms/iOS/SDK/HiFace.xcframework/Info.plist",
       "destination": "app-ios/Frameworks/HiFace.xcframework/Info.plist",
-      "sha256": "b93533ebb9360298dd0041e61d67c6cfe7aab3e92bcea551e7d460525af0d06e",
+      "sha256": "009a65f2a890c637936cca27707e7c905f7a428bcb47920da30ccb895aeb68da",
       "size": 1143,
       "lfs": false
     },
@@ -31,15 +31,15 @@
       "platform": "ios",
       "source": "platforms/iOS/SDK/HiFace.xcframework/ios-arm64-simulator/HiFace.framework/HiFace",
       "destination": "app-ios/Frameworks/HiFace.xcframework/ios-arm64-simulator/HiFace.framework/HiFace",
-      "sha256": "255bc78783bf016bcd8fc9869492dc2aa02dd96d38ed6788c066cdb535364bb1",
-      "size": 465608,
+      "sha256": "f718fa2ab54a59ef669d6e4d58d7c4007dbdd407f7432925c868873126bc907c",
+      "size": 465896,
       "lfs": true
     },
     {
       "platform": "ios",
       "source": "platforms/iOS/SDK/HiFace.xcframework/ios-arm64-simulator/HiFace.framework/Info.plist",
       "destination": "app-ios/Frameworks/HiFace.xcframework/ios-arm64-simulator/HiFace.framework/Info.plist",
-      "sha256": "cb2e5b84f26de5fbaafa52692de0255e440a5e7e9b5f7b8909cbfb61a8ccbd31",
+      "sha256": "cc69e3685a410e0a9ec5d2c834f28e7014abee269d3691e8469afd430ca2171e",
       "size": 723,
       "lfs": false
     },
@@ -47,16 +47,16 @@
       "platform": "ios",
       "source": "platforms/iOS/SDK/HiFace.xcframework/ios-arm64-simulator/HiFace.framework/Modules/HiFace.swiftmodule/arm64-apple-ios-simulator.swiftdoc",
       "destination": "app-ios/Frameworks/HiFace.xcframework/ios-arm64-simulator/HiFace.framework/Modules/HiFace.swiftmodule/arm64-apple-ios-simulator.swiftdoc",
-      "sha256": "a73ac78a576ae90ed43a2553715e0cfbbb359afb6c9754226fde595dd51417f7",
-      "size": 78644,
+      "sha256": "80975735c486a75e10f082d6c355c570a78e79e34874ab36f20c173e65c0bdb1",
+      "size": 77552,
       "lfs": false
     },
     {
       "platform": "ios",
       "source": "platforms/iOS/SDK/HiFace.xcframework/ios-arm64-simulator/HiFace.framework/Modules/HiFace.swiftmodule/arm64-apple-ios-simulator.swiftinterface",
       "destination": "app-ios/Frameworks/HiFace.xcframework/ios-arm64-simulator/HiFace.framework/Modules/HiFace.swiftmodule/arm64-apple-ios-simulator.swiftinterface",
-      "sha256": "da9ee881fc915a83796dfaa6433925ddc5006120fb0c4a5ef6a6a02041391618",
-      "size": 30557,
+      "sha256": "bd7de430544ecf605c660384b6f8a91ef850aaf15dcb29d0a14f1341c1cb18a4",
+      "size": 30921,
       "lfs": false
     },
     {
@@ -71,8 +71,8 @@
       "platform": "ios",
       "source": "platforms/iOS/SDK/HiFace.xcframework/ios-arm64/HiFace.framework/HiFace",
       "destination": "app-ios/Frameworks/HiFace.xcframework/ios-arm64/HiFace.framework/HiFace",
-      "sha256": "183ba79fa58f83350125e8501474418d406bacfa0fd4e7216824d66b984ef8ae",
-      "size": 501400,
+      "sha256": "2c3968ecf07d4058abdabce9d92a7975bbc5250935317f835855bc0baf38a991",
+      "size": 517960,
       "lfs": true
     },
     {
@@ -135,7 +135,7 @@
       "platform": "ios",
       "source": "platforms/iOS/SDK/HiFace.xcframework/ios-arm64/HiFace.framework/Info.plist",
       "destination": "app-ios/Frameworks/HiFace.xcframework/ios-arm64/HiFace.framework/Info.plist",
-      "sha256": "c4a0dd075ef9117049295a71d48a0f6664ab8cff7a3683d161a59a5fa3bfffae",
+      "sha256": "5cd373796f9b7d6f84a2087ca9a3e81408b8f5ed8a9905bb11563168705cef10",
       "size": 743,
       "lfs": false
     },
@@ -143,16 +143,16 @@
       "platform": "ios",
       "source": "platforms/iOS/SDK/HiFace.xcframework/ios-arm64/HiFace.framework/Modules/HiFace.swiftmodule/arm64-apple-ios.swiftdoc",
       "destination": "app-ios/Frameworks/HiFace.xcframework/ios-arm64/HiFace.framework/Modules/HiFace.swiftmodule/arm64-apple-ios.swiftdoc",
-      "sha256": "5f99e86a4a6133d49bc4273422eaa3602eb6b1afa8714aa92261568f961a5370",
-      "size": 78632,
+      "sha256": "923e056146e2556585ef32dcde2b47679766b30f96fa6b3a3b30e8232238732d",
+      "size": 77540,
       "lfs": false
     },
     {
       "platform": "ios",
       "source": "platforms/iOS/SDK/HiFace.xcframework/ios-arm64/HiFace.framework/Modules/HiFace.swiftmodule/arm64-apple-ios.swiftinterface",
       "destination": "app-ios/Frameworks/HiFace.xcframework/ios-arm64/HiFace.framework/Modules/HiFace.swiftmodule/arm64-apple-ios.swiftinterface",
-      "sha256": "60500c0cc5fef6c83344a6b7b6a557e99e9d9da05321aaacc7fc2a2efa68cf2a",
-      "size": 30547,
+      "sha256": "3646e7d5982ffbc2cedf73a4821c1bd03828c40de5aaeb1ad17ce364841adf46",
+      "size": 30911,
       "lfs": false
     },
     {
@@ -167,7 +167,7 @@
       "platform": "ios",
       "source": "platforms/iOS/SDK/HiFaceNative.xcframework/Info.plist",
       "destination": "app-ios/Frameworks/HiFaceNative.xcframework/Info.plist",
-      "sha256": "eadfdcfdd560cf5c72bdb07703d25e8c3f41037f5b0ffbc08921251609322b18",
+      "sha256": "a6c54aad4943cc0470adfecadad11875dcd89ee422ff269430178e4d67069476",
       "size": 1179,
       "lfs": false
     },
@@ -199,8 +199,8 @@
       "platform": "ios",
       "source": "platforms/iOS/SDK/HiFaceNative.xcframework/ios-arm64-simulator/HiFaceNative.framework/Headers/hiface/hiface_result_envelope.h",
       "destination": "app-ios/Frameworks/HiFaceNative.xcframework/ios-arm64-simulator/HiFaceNative.framework/Headers/hiface/hiface_result_envelope.h",
-      "sha256": "68a87260ff9e2efe817fafe079b945dcab98bc9628d3a6b4c86f650a68d1565c",
-      "size": 1782,
+      "sha256": "9b1970d3db7fb327d01c785937ce6b5b8e07e3f909f9ddf2bf6a334e4706377b",
+      "size": 1813,
       "lfs": false
     },
     {
@@ -215,15 +215,15 @@
       "platform": "ios",
       "source": "platforms/iOS/SDK/HiFaceNative.xcframework/ios-arm64-simulator/HiFaceNative.framework/HiFaceNative",
       "destination": "app-ios/Frameworks/HiFaceNative.xcframework/ios-arm64-simulator/HiFaceNative.framework/HiFaceNative",
-      "sha256": "8764562c09b8ca11d31679c4b4e6a9fdbaa18f8cac8591f9770fdc05bb109bea",
-      "size": 20944,
+      "sha256": "78defcf37db2fca789a76ce44b6df9643388d7113f107b48d9b9bae42b9fce81",
+      "size": 21104,
       "lfs": true
     },
     {
       "platform": "ios",
       "source": "platforms/iOS/SDK/HiFaceNative.xcframework/ios-arm64-simulator/HiFaceNative.framework/Info.plist",
       "destination": "app-ios/Frameworks/HiFaceNative.xcframework/ios-arm64-simulator/HiFaceNative.framework/Info.plist",
-      "sha256": "2630fcc62c02bfee127502f727907f2291a1010a71106522ea8c19f69d7fe1bc",
+      "sha256": "e8743fdaccc06f4317046dcf878ae621d3f3820f4224d4d0e05184bac17ce7b1",
       "size": 887,
       "lfs": false
     },
@@ -271,8 +271,8 @@
       "platform": "ios",
       "source": "platforms/iOS/SDK/HiFaceNative.xcframework/ios-arm64/HiFaceNative.framework/Headers/hiface/hiface_result_envelope.h",
       "destination": "app-ios/Frameworks/HiFaceNative.xcframework/ios-arm64/HiFaceNative.framework/Headers/hiface/hiface_result_envelope.h",
-      "sha256": "68a87260ff9e2efe817fafe079b945dcab98bc9628d3a6b4c86f650a68d1565c",
-      "size": 1782,
+      "sha256": "9b1970d3db7fb327d01c785937ce6b5b8e07e3f909f9ddf2bf6a334e4706377b",
+      "size": 1813,
       "lfs": false
     },
     {
@@ -287,15 +287,15 @@
       "platform": "ios",
       "source": "platforms/iOS/SDK/HiFaceNative.xcframework/ios-arm64/HiFaceNative.framework/HiFaceNative",
       "destination": "app-ios/Frameworks/HiFaceNative.xcframework/ios-arm64/HiFaceNative.framework/HiFaceNative",
-      "sha256": "c9883974be80153116371018c3b4308248689fb3aba8199e5edfc81cfbe11fd1",
-      "size": 2864680,
+      "sha256": "cd0d342c355511648f1b0f5c6d5c02206f213ddb4b4bfa19155fe9b28fcb1790",
+      "size": 2932888,
       "lfs": true
     },
     {
       "platform": "ios",
       "source": "platforms/iOS/SDK/HiFaceNative.xcframework/ios-arm64/HiFaceNative.framework/Info.plist",
       "destination": "app-ios/Frameworks/HiFaceNative.xcframework/ios-arm64/HiFaceNative.framework/Info.plist",
-      "sha256": "5287eb89c04c7bae3b7ac3cf8ac3228bc2c19e9ec41a4652cf2085ba9c0063d4",
+      "sha256": "0242a503d566dd2edb5cd265101223d83effc3fed0e72fe6381e831b5f569964",
       "size": 880,
       "lfs": false
     },
