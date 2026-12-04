@@ -142,7 +142,7 @@ getFaceStatue({
 
 三者沿用 `success / fail / complete`，返回 `void`。独立活体与图片提取不绑定用户，回调 `faceID` 为空串；状态查询返回归一化后的输入标识。独立活体支持进度与 `cancel()`，参数限制及后台释放/亮度恢复与验证共用。取消只作用于相机，不取消图片提取或存储操作；操作槽未释放前其他调用仍返回 104。
 
-独立活体接口在 `actions` 为空时执行静默活体，传入动作时按顺序执行挑战。需要单独控制身份比对的静默活体和动作挑战时，使用 `verifyFace`。参见 [SDK 0.8.18 的活体与 1:1 验证说明](https://github.com/FaceSDKPro/HelloFace/blob/eec56940e707d5ce6f8a9708f975ea4ea72d86f0/platforms/Harmony/SDK.zh-CN.md#活体与-11-验证)。
+独立活体接口在 `actions` 为空时执行静默活体，传入动作时按顺序执行挑战。需要单独控制身份比对的静默活体和动作挑战时，使用 `verifyFace`。参见 [SDK 0.8.19 的活体与 1:1 验证说明](https://github.com/FaceSDKPro/HelloFace/blob/ecc3ba9beabcdb357e056efac8a55865d91662e5/platforms/Harmony/SDK.zh-CN.md#活体与-11-验证)。
 
 Vue/uvue 首页在“1:1 人脸验证”下方提供“独立活体检测”卡片，点击“开始活体检测”即可演示；无需先录入或填写 faceID。该卡片单独保存动作开关和勾选结果，关闭动作时只做静默活体，打开时追加所选动作，默认眨眼、点头，至少保留一项。`detectLiveness({ actions: [] })` 是有效的静默活体调用，现有接口没有“两种活体都关闭”的状态；“两个都关闭应报参数错误”不适用于当前契约。身份验证的两个开关都关闭时，`verifyFace` 仍按既有约定只比对身份。
 
