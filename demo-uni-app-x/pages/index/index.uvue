@@ -23,7 +23,7 @@
             <text class="liveness-title">动作活体</text>
             <text class="liveness-detail">勾选需要完成的动作</text>
           </view>
-          <switch class="liveness-switch" :checked="actionLiveness" :disabled="busy" active-background-color="#6865C6" @change="changeActions" />
+          <switch class="liveness-switch" :checked="actionLiveness" :disabled="busy" active-background-color="#6865C6" @change="changeActionMode($event, false)" />
         </label>
         <view v-if="actionLiveness" class="action-selection">
           <text class="liveness-detail">至少选择一个动作，按下方顺序执行</text>
@@ -49,7 +49,7 @@
             <text class="liveness-title">动作活体</text>
             <text class="liveness-detail">勾选需要完成的动作</text>
           </view>
-          <switch class="liveness-switch" :checked="livenessActions" :disabled="busy" active-background-color="#6865C6" @change="changeLivenessActions" />
+          <switch class="liveness-switch" :checked="livenessActions" :disabled="busy" active-background-color="#6865C6" @change="changeActionMode($event, true)" />
         </label>
         <view v-if="livenessActions" class="action-selection">
           <text class="liveness-detail">至少选择一个动作，按下方顺序执行</text>
@@ -112,8 +112,11 @@ export default {
       return this.actionLiveness ? '仅动作活体' : '仅人脸比对'
     },
     verificationHint(): string {
-      if (!this.silentLiveness && !this.actionLiveness) return '两个活体均已关闭，本次只做 1:1 人脸比对。'
-      return this.actionLiveness ? '正对镜头，按提示完成' + this.actionNames(this.verifyActions) + '。' : '正对镜头即可，无需做指定动作。'
+      if (!this.actionLiveness) {
+        return this.silentLiveness ? '正对镜头即可，无需做指定动作。' : '两个活体均已关闭，本次只做 1:1 人脸比对。'
+      }
+      const names = this.actionOptions.filter(item => this.verifyActions.includes(item.value)).map(item => item.label)
+      return '正对镜头，按提示完成' + names.join('、') + '。'
     }
   },
   onShow() {
@@ -185,7 +188,6 @@ export default {
       })
       // #endif
     },
-    // 同步读取内置演示图片/HF1。已有基准时先确认，再允许覆盖。
     syncDemo(kind: string) {
       if (!this.begin('正在同步' + kind + '…')) return
       // #ifdef APP
@@ -200,22 +202,22 @@ export default {
       uni.showLoading({ title: loading, mask: true })
       let needsConfirmation = false
       const fail = (error: HelloFaceVerifyFail): void => {
-        if (!this.busy || generation != this.resultGeneration) return
+        if (!this.isCurrentOperation(generation)) return
         needsConfirmation = !overwrite && error.code == 106
         if (!needsConfirmation) this.showError(error)
       }
       // 等插件完成本次调用后再提示覆盖。
       const complete = (_: any): void => {
-        if (!this.busy || generation != this.resultGeneration) return
-        if (!needsConfirmation) {
+        if (!this.isCurrentOperation(generation)) return
+        if (needsConfirmation) {
+          uni.hideLoading()
+          this.resultText = '等待确认覆盖…'
+          this.confirmReferenceChange('替换人脸基准？',
+            '「' + faceID + '」已有本机人脸基准。继续将用演示数据替换。', '确认替换',
+            () => this.submitDemoSync(kind, faceID, true))
+        } else {
           this.busy = false
-          return
         }
-        uni.hideLoading()
-        this.resultText = '等待确认覆盖…'
-        this.confirmReferenceChange('替换人脸基准？',
-          '「' + faceID + '」已有本机人脸基准。继续将用演示数据替换。', '确认替换',
-          () => this.submitDemoSync(kind, faceID, true))
       }
       if (kind == '图片') {
         syncFaceImage({ faceID: faceID, imageBase64: demoImageBase64, overwrite: overwrite,
@@ -236,19 +238,21 @@ export default {
       // #endif
     },
 
-    // 以下方法处理这个 Demo 的界面状态，业务接入可按自己的页面实现。
     // #ifdef APP
+    isCurrentOperation(generation: number): boolean {
+      return this.busy && generation == this.resultGeneration
+    },
     confirmReferenceChange(title: string, content: string, confirmText: string, onConfirm: () => void) {
       const generation = this.resultGeneration
       uni.showModal({
         title: title, content: content, confirmText: confirmText,
         success: (modal) => {
-          if (!this.busy || generation != this.resultGeneration) return
+          if (!this.isCurrentOperation(generation)) return
           if (modal.confirm) onConfirm()
           else this.endPrompt(103, '已取消')
         },
         fail: () => {
-          if (this.busy && generation == this.resultGeneration) this.endPrompt(-1, '操作未完成')
+          if (this.isCurrentOperation(generation)) this.endPrompt(-1, '操作未完成')
         }
       })
     },
@@ -292,15 +296,16 @@ export default {
     changeSilent(event: UniSwitchChangeEvent) {
       if (!this.busy) this.silentLiveness = event.detail.value
     },
-    changeActions(event: UniSwitchChangeEvent) {
+    changeActionMode(event: UniSwitchChangeEvent, standalone: boolean) {
       if (this.busy) return
-      if (event.detail.value && this.verifyActions.length == 0) this.verifyActions = ['blink']
-      this.actionLiveness = event.detail.value
-    },
-    changeLivenessActions(event: UniSwitchChangeEvent) {
-      if (this.busy) return
-      if (event.detail.value && this.detectActions.length == 0) this.detectActions = ['blink']
-      this.livenessActions = event.detail.value
+      const enabled = event.detail.value
+      if (standalone) {
+        if (enabled && this.detectActions.length == 0) this.detectActions = ['blink']
+        this.livenessActions = enabled
+      } else {
+        if (enabled && this.verifyActions.length == 0) this.verifyActions = ['blink']
+        this.actionLiveness = enabled
+      }
     },
     changeSelectedActions(event: UniCheckboxGroupChangeEvent, standalone: boolean) {
       if (this.busy) return
@@ -309,9 +314,6 @@ export default {
       if (!this.requireAction(actions)) return
       if (standalone) this.detectActions = actions
       else this.verifyActions = actions
-    },
-    actionNames(actions: string[]): string {
-      return this.actionOptions.filter(item => actions.includes(item.value)).map(item => item.label).join('、')
     },
     requireAction(actions: string[]): boolean {
       if (actions.length > 0) return true
@@ -389,40 +391,5 @@ export default {
 }
 </script>
 <style>
-.page { height: 100%; flex: 1; background-color: #F4F5F9; }
-.content { display: flex; flex-direction: column; width: 100%; max-width: 680px; margin: 0 auto; padding: 15px 16px 28px; }
-.identity { display: flex; flex-direction: row; align-items: center; padding-left: 4px; margin-bottom: 14px; }
-.identity-field { display: flex; flex-direction: row; align-items: center; flex: 1; min-width: 0; margin-right: 12px; }
-.label { flex-shrink: 0; color: #7C8190; font-size: 14px; margin-right: 12px; }
-.input { flex: 1; min-width: 0; max-width: 149px; height: 36px; padding: 0 10px; border: 1px solid #E2E5EA; border-radius: 6px; background-color: #FFFFFF; color: #374151; font-size: 14px; }
-.website-button { flex-shrink: 0; width: 44px; height: 44px; margin: 0; padding: 0; border-width: 0; border-radius: 8px; background-color: #E6F2EF; font-size: 20px; line-height: 44px; text-align: center; }
-.action { width: 100%; height: 54px; line-height: 52px; margin: 0 0 12px; padding: 0 18px; text-align: left; border: 1px solid #285C5E; border-radius: 9px; background-color: #FFFFFF; color: #285C5E; font-size: 16px; font-weight: bold; }
-.verification-card { display: flex; flex-direction: column; margin-bottom: 12px; padding: 16px; border: 1px solid #285C5E; border-radius: 11px; background-color: #FFFFFF; }
-.section-title { color: #303540; font-size: 16px; font-weight: bold; margin-bottom: 4px; }
-.feature-note { color: #7C8190; font-size: 11px; line-height: 17px; margin-top: 4px; margin-bottom: 6px; }
-.liveness-row { display: flex; flex-direction: row; align-items: center; justify-content: space-between; min-height: 60px; }
-.liveness-switch { transform: scale(0.8); transform-origin: 100% 50%; }
-.liveness-copy { display: flex; flex-direction: column; flex: 1; margin-right: 12px; }
-.liveness-title { color: #374151; font-size: 15px; font-weight: bold; }
-.liveness-detail { color: #7C8190; font-size: 11px; line-height: 16px; margin-top: 3px; }
-.action-selection { display: flex; flex-direction: column; margin-bottom: 6px; }
-.action-options { display: flex; flex-direction: row; flex-wrap: wrap; margin-top: 4px; }
-.action-option { display: flex; flex-direction: row; align-items: center; width: 25%; min-height: 44px; }
-.action-checkbox { transform: scale(0.8); transform-origin: 0% 50%; }
-.action-name { color: #374151; font-size: 12px; }
-.mode-summary { display: flex; flex-direction: column; padding: 12px; margin-top: 8px; margin-bottom: 14px; border-radius: 8px; background-color: #F2F1FB; }
-.mode-title { color: #6865C6; font-size: 14px; font-weight: bold; }
-.mode-detail { color: #7C8190; font-size: 11px; line-height: 17px; margin-top: 5px; }
-.verify-action { height: 45.9px; line-height: 43.9px; margin-bottom: 0; text-align: center; background-color: #E6F2EF; }
-.result-card { display: flex; flex-direction: column; margin: 6px 0 14px; padding: 14px; border: 1px solid #E2E5EA; border-radius: 16px; background-color: #FFFFFF; }
-.result-body { display: flex; flex-direction: row; align-items: center; }
-.result-copy { display: flex; flex-direction: column; flex: 1; min-width: 0; }
-.result-status { font-size: 13px; line-height: 20px; }
-.result-passed { color: #087D65; }
-.result-rejected { color: #A02D39; }
-.result-cancelled { color: #626775; }
-.result-field { color: #626775; font-size: 13px; line-height: 20px; }
-.result-frame { flex-shrink: 0; max-width: 42%; margin-left: 12px; }
-.result-settings { align-self: flex-start; min-height: 44px; line-height: 44px; margin: 8px 0 0; padding: 0 14px; border-radius: 8px; background-color: #E6F2EF; color: #285C5E; font-size: 14px; }
-.contact-email { color: #626775; font-size: 12px; line-height: 18px; text-align: center; }
+@import "../../demo/index.css";
 </style>

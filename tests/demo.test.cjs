@@ -241,7 +241,7 @@ for (const file of ['pages/index/index.vue', 'demo-uni-app-x/pages/index/index.u
     assert.equal(state.resultText, 'faceID: demo-user\npassed: false\noutcome: SPOOF_DETECTED\nsimilarity: 0.9990')
     assert.equal(state.busy, false)
     const displayed = state.resultText
-    state.changeActions({ detail: { value: false } })
+    state.changeActionMode({ detail: { value: false } }, false)
     assert.equal(state.resultText, displayed)
     state.verify()
     assert.deepEqual(Array.from(calls[1].options.actions), [])
@@ -257,14 +257,14 @@ for (const file of ['pages/index/index.vue', 'demo-uni-app-x/pages/index/index.u
       assert.equal(state.silentLiveness, true)
       assert.equal(state.actionLiveness, true)
       state.changeSilent({ detail: { value: silent } })
-      state.changeActions({ detail: { value: actions } })
+      state.changeActionMode({ detail: { value: actions } }, false)
       assert.equal(state.verificationMode, mode)
       state.verify()
       assert.equal(calls[0].name, 'verifyFace')
       assert.equal(calls[0].options.silentLiveness, silent)
       assert.deepEqual(Array.from(calls[0].options.actions), actions ? ['blink', 'nodHead'] : [])
       state.changeSilent({ detail: { value: !silent } })
-      state.changeActions({ detail: { value: !actions } })
+      state.changeActionMode({ detail: { value: !actions } }, false)
       state.verify()
       assert.equal(calls.length, 1)
       assert.equal(state.silentLiveness, silent)
@@ -278,9 +278,9 @@ for (const file of ['pages/index/index.vue', 'demo-uni-app-x/pages/index/index.u
     const { state, calls } = loadPage(file)
     state.faceID = ''
     state.changeSilent({ detail: { value: false } })
-    state.changeActions({ detail: { value: false } })
+    state.changeActionMode({ detail: { value: false } }, false)
     assert.equal(state.livenessActions, true)
-    state.changeLivenessActions({ detail: { value: false } })
+    state.changeActionMode({ detail: { value: false } }, true)
     state.detect()
     const options = calls[0].options
     assert.equal(calls[0].name, 'detectLiveness')
@@ -288,7 +288,7 @@ for (const file of ['pages/index/index.vue', 'demo-uni-app-x/pages/index/index.u
     assert.equal(options.referenceFeature, undefined)
     assert.equal(options.silentLiveness, undefined) // SDK 始终静默；页面不传虚假的关闭参数。
     assert.deepEqual(Array.from(options.actions), [])
-    state.changeLivenessActions({ detail: { value: true } })
+    state.changeActionMode({ detail: { value: true } }, true)
     state.detect()
     state.verify()
     assert.equal(state.livenessActions, false)
@@ -301,7 +301,7 @@ for (const file of ['pages/index/index.vue', 'demo-uni-app-x/pages/index/index.u
     assert.equal(state.resultStatusTone, 'result-rejected')
     assert.equal(state.resultText, 'passed: false\noutcome: NO_FACE_TIMEOUT\nlivenessScore: 0.1230')
     const displayed = state.resultText
-    state.changeLivenessActions({ detail: { value: true } })
+    state.changeActionMode({ detail: { value: true } }, true)
     assert.equal(state.resultText, displayed)
     state.detect()
     assert.equal(calls[1].name, 'detectLiveness')
@@ -329,7 +329,7 @@ for (const file of ['pages/index/index.vue', 'demo-uni-app-x/pages/index/index.u
       for (let mask = 1; mask < 16; mask++) {
         const { state, calls } = loadPage(file)
         const selected = available.filter((_, index) => mask & (1 << index))
-        state[standalone ? 'changeLivenessActions' : 'changeActions']({ detail: { value: true } })
+        state.changeActionMode({ detail: { value: true } }, standalone)
         state.changeSelectedActions({ detail: { value: selected.slice().reverse() } }, standalone)
         state[standalone ? 'detect' : 'verify']()
         assert.equal(calls[0].name, standalone ? 'detectLiveness' : 'verifyFace')
@@ -341,10 +341,9 @@ for (const file of ['pages/index/index.vue', 'demo-uni-app-x/pages/index/index.u
   test(`${file}: enabled actions cannot become empty or silently submit without a challenge`, () => {
     for (const standalone of [false, true]) {
       const { state, calls, toasts } = loadPage(file)
-      const switchMethod = standalone ? 'changeLivenessActions' : 'changeActions'
       const selectedKey = standalone ? 'detectActions' : 'verifyActions'
       const start = standalone ? 'detect' : 'verify'
-      state[switchMethod]({ detail: { value: true } })
+      state.changeActionMode({ detail: { value: true } }, standalone)
       state.changeSelectedActions({ detail: { value: ['openMouth'] } }, standalone)
       state.changeSelectedActions({ detail: { value: [] } }, standalone)
       assert.deepEqual(Array.from(state[selectedKey]), ['openMouth'])
@@ -354,8 +353,8 @@ for (const file of ['pages/index/index.vue', 'demo-uni-app-x/pages/index/index.u
       state[start]()
       assert.equal(calls.length, 0)
       assert.equal(state.busy, false)
-      state[switchMethod]({ detail: { value: false } })
-      state[switchMethod]({ detail: { value: true } })
+      state.changeActionMode({ detail: { value: false } }, standalone)
+      state.changeActionMode({ detail: { value: true } }, standalone)
       assert.ok(state[selectedKey].length > 0)
       state[start]()
       assert.ok(calls[0].options.actions.length > 0)
@@ -364,9 +363,9 @@ for (const file of ['pages/index/index.vue', 'demo-uni-app-x/pages/index/index.u
 
   test(`${file}: action selections stay independent, locked while busy and retained when switched off`, () => {
     const { state, calls } = loadPage(file)
-    state.changeActions({ detail: { value: true } })
+    state.changeActionMode({ detail: { value: true } }, false)
     state.changeSelectedActions({ detail: { value: ['openMouth', 'shakeHead'] } }, false)
-    state.changeLivenessActions({ detail: { value: true } })
+    state.changeActionMode({ detail: { value: true } }, true)
     state.changeSelectedActions({ detail: { value: ['nodHead'] } }, true)
     state.verify()
     const submitted = calls[0].options.actions
@@ -377,11 +376,11 @@ for (const file of ['pages/index/index.vue', 'demo-uni-app-x/pages/index/index.u
     calls[0].options.complete({})
     state.changeSelectedActions({ detail: { value: ['blink'] } }, false)
     assert.deepEqual(Array.from(submitted), ['openMouth', 'shakeHead'])
-    state.changeActions({ detail: { value: false } })
+    state.changeActionMode({ detail: { value: false } }, false)
     state.verify()
     assert.deepEqual(Array.from(calls[1].options.actions), [])
     calls[1].options.complete({})
-    state.changeActions({ detail: { value: true } })
+    state.changeActionMode({ detail: { value: true } }, false)
     assert.deepEqual(Array.from(state.verifyActions), ['blink'])
     state.detect()
     assert.deepEqual(Array.from(calls[2].options.actions), ['nodHead'])

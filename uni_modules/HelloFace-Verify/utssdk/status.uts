@@ -29,7 +29,7 @@ export function failureCode(sdkCode: string): FaceCode {
   if (sdkCode == 'NOT_READY' || sdkCode == 'CLOSED') return 303
   if (sdkCode == 'BRIDGE_ERROR') return 305
   if (sdkCode == 'NO_CONTEXT' || sdkCode == 'UNSUPPORTED_PLATFORM') return 306
-  if (sdkCode.startsWith('LICENSE_')) return 307
+  if (sdkCode.startsWith('LICENSE_') || sdkCode == 'DEVICE_CLOCK_INVALID') return 307
   if (sdkCode == 'MODEL_LOAD_FAILED') return 308
   return 304
 }

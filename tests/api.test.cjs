@@ -407,8 +407,9 @@ for (const platform of ['app-android', 'app-ios', 'app-harmony']) {
       ['CLOSED', 303, 'SDK未就绪', 9011008], ['SDK_ERROR', 304, '识别异常', 9011008],
       ['BRIDGE_ERROR', 305, '返回异常', 9011008], ['NO_CONTEXT', 306, '环境不可用', 9011008],
       ['UNSUPPORTED_PLATFORM', 306, '环境不可用', 9011008], ['MODEL_LOAD_FAILED', 308, '模型异常', 9011008],
-      ...['MISSING', 'INVALID', 'NOT_YET_VALID', 'EXPIRED', 'FEATURE_DENIED', 'CLOCK_INVALID']
+      ...['MISSING', 'INVALID', 'NOT_YET_VALID', 'EXPIRED', 'FEATURE_DENIED', 'CLOCK_INVALID', 'UNAVAILABLE']
         .map(suffix => ['LICENSE_' + suffix, 307, 'SDK授权异常', 9011008]),
+      ['DEVICE_CLOCK_INVALID', 307, 'SDK授权异常', 9011008],
       ['FUTURE_SDK_ERROR', 304, '识别异常', 9011008]
     ]
     for (const [sdkCode, code, msg, errCode] of cases) {
