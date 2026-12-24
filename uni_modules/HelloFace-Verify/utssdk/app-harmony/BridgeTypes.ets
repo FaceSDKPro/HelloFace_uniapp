@@ -9,6 +9,7 @@ export interface FaceParams {
   overwrite?: boolean;
   camera?: string;
   threshold?: number;
+  rgbLivenessThreshold?: number;
   silentLiveness?: boolean;
   actions?: string[];
   actionTimeoutMs?: number;

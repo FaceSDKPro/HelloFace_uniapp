@@ -61,6 +61,8 @@ function enroll() {
 function verify() {
   verifyFace({
     faceID,
+    threshold: 0.80,            // 可选，1:1 身份相似度
+    rgbLivenessThreshold: 0.88, // 可选，RGB 静默活体
     success: res => {
       if (res.passed === true) { /* 验证通过，继续业务 */ }
       else uni.showToast({ title: res.msg, icon: 'none' })
@@ -73,7 +75,14 @@ function verify() {
 // 页面 onUnload 中调用 cancel()。
 ```
 
-同一账号使用同一个 `faceID`。录入经用户确认后保存；默认不覆盖，更新时传 `overwrite: true`。验证默认前置相机、阈值 `0.80`、静默活体开启。
+同一账号使用同一个 `faceID`。录入经用户确认后保存，默认不覆盖，更新时传 `overwrite: true`。验证默认使用前置相机并开启静默活体。
+
+| 可选参数 | 调用接口 | 默认值 | 取值范围（含边界） |
+| --- | --- | --- | --- |
+| `threshold`（1:1 相似度） | `verifyFace` | 0.80 | 0–1 |
+| `rgbLivenessThreshold`（RGB 静默活体） | `verifyFace`、`detectLiveness` | 0.88 | 0.80–0.99 |
+
+阈值只对本次调用生效，请传有限数值。超出范围时返回参数错误（`code: 101`）。设置 `rgbLivenessThreshold` 不会改变 `silentLiveness` 开关，1:1 关闭静默活体时不使用该阈值。两套 Demo 均使用默认值，不提供阈值编辑入口。
 
 接口通过回调返回结果，不能直接 `await`。**是否通过以 `passed === true` 为准**，识别未通过仍会进入 `success`。页面应防重复点击、在 `complete` 收尾，离页时取消相机任务；删除基准前由业务确认。
 
@@ -104,6 +113,7 @@ Demo 开启动作后可勾选上述四项，默认眨眼、点头，至少选择
 import { detectLiveness } from '@/uni_modules/HelloFace-Verify'
 
 detectLiveness({
+  rgbLivenessThreshold: 0.92, // 可选，省略时为 0.88
   actions: ['blink', 'nodHead'], // 省略或传 [] 时仅做静默活体
   success: res => {
     if (res.passed === true) { /* 活体通过，不代表身份匹配 */ }
@@ -144,7 +154,7 @@ detectLiveness({
 | iOS | iOS 15+；本地构建需兼容 Swift 6.1.2 的 Xcode（16.3+） |
 | HarmonyOS | API 20+，ARM64，DevEco Studio 26 |
 
-人脸采集需 App 真机摄像头。当前插件 0.7.0，底层 SDK 0.8.21。
+人脸采集需 App 真机摄像头。底层 SDK 为 0.8.60，升级后请重新构建原生基座或应用。
 
 ## 常见问题
 

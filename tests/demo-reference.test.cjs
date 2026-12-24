@@ -18,12 +18,11 @@ test('demo image, Base64 and SDK-extracted external feature refer to one 200x200
   assert.equal(constants.demoFeature, reference.feature)
   assert.match(reference.feature, /^HF1:[A-Za-z0-9_-]{600}$/)
   assert.equal(constants.demoFeatureSpaceID, 'jdx-feature-v1')
-  assert.equal(reference.sdkVersion, '0.8.11')
+  assert.equal(reference.sdkVersion, '0.8.60')
   const sdk = JSON.parse(fs.readFileSync(path.join(root, 'sdk-artifacts.json')))
-  if (reference.sdkVersion !== sdk.version) {
-    const models = Object.fromEntries(sdk.artifacts.filter(a => a.destination.includes('/HiFaceModels/'))
-      .map(a => [a.destination, a.sha256]))
-    assert.ok(Object.keys(models).length > 0)
-    assert.deepEqual(reference.modelArtifacts, models)
-  }
+  if (reference.sdkVersion === sdk.version) assert.equal(reference.sdkCommit, sdk.commit)
+  const models = Object.fromEntries(sdk.artifacts.filter(a => a.destination.includes('/HiFaceModels/'))
+    .map(a => [a.destination, a.sha256]))
+  assert.ok(Object.keys(models).length > 0)
+  assert.deepEqual(reference.modelArtifacts, models)
 })

@@ -12,6 +12,7 @@ public struct HiFaceError: Error, Sendable {
 public enum FaceAction: Sendable { case shakeHead, nodHead, blink, openMouth }
 public enum FaceFlowStage: Sendable {
     case waitingForFace, multipleFaces, faceTooSmall, performAction, faceNotFrontal, holdStill, faceForward, faceUnstable
+    case faceTooLarge, faceTooBlurry
 }
 public enum FaceFlowOutcome: Sendable {
     case passed, notMatched, spoofDetected, noFaceTimeout, faceLost, multipleFaces, actionTimeout, finalCaptureTimeout
@@ -50,14 +51,20 @@ public struct HiFaceCameraFrame: Sendable {
     public static var maximumShortSidePixels: Int { fatalError("Compile only") }
     public init(pixelBuffer: CVPixelBuffer, rotation: HiFaceImageRotation, isMirrored: Bool) throws { fatalError("Compile only") }
 }
+public enum FaceCaptureOutput: Sendable { case alignedOnly, featureOnly, both }
+public struct FaceCaptureConfig: Sendable {
+    public static func enrollment(output: FaceCaptureOutput = .both) -> FaceCaptureConfig { fatalError("Compile only") }
+}
 public struct FaceLivenessConfiguration: Sendable {
     public init(actions: [FaceAction] = [], actionTimeoutMilliseconds: Int64? = nil,
-                faceAcquisitionTimeoutMilliseconds: Int64? = nil, allowsMultipleFaces: Bool = false) throws { fatalError("Compile only") }
+                faceAcquisitionTimeoutMilliseconds: Int64? = nil, allowsMultipleFaces: Bool = false,
+                recordVideo: Bool = false, rgbLivenessThreshold: Float = 0.88) throws { fatalError("Compile only") }
 }
 public struct FaceVerificationConfiguration: Sendable {
     public init(referenceFeature: String, threshold: Float? = nil, requiresSilentLiveness: Bool = false,
                 actions: [FaceAction] = [], actionTimeoutMilliseconds: Int64? = nil,
-                faceAcquisitionTimeoutMilliseconds: Int64? = nil, allowsMultipleFaces: Bool = false) throws { fatalError("Compile only") }
+                faceAcquisitionTimeoutMilliseconds: Int64? = nil, allowsMultipleFaces: Bool = false,
+                recordVideo: Bool = false, rgbLivenessThreshold: Float = 0.88) throws { fatalError("Compile only") }
 }
 public struct FaceDetectionResult: Sendable {}
 public final class HiFaceSDK: @unchecked Sendable {
@@ -65,7 +72,7 @@ public final class HiFaceSDK: @unchecked Sendable {
     public func close() { fatalError("Compile only") }
     public func processFrame(_ frame: HiFaceCameraFrame) -> Result<FaceDetectionResult, HiFaceError> { fatalError("Compile only") }
     public func extractFeature(from image: CGImage) async -> Result<String, HiFaceError> { fatalError("Compile only") }
-    public func startCameraCapture(callbacks: FaceFlowCallbacks) -> FaceRequest { fatalError("Compile only") }
+    public func startCameraCapture(config: FaceCaptureConfig = .enrollment(), callbacks: FaceFlowCallbacks) -> FaceRequest { fatalError("Compile only") }
     public func startCameraLiveness(configuration: FaceLivenessConfiguration, callbacks: FaceFlowCallbacks) -> FaceRequest { fatalError("Compile only") }
     public func startCameraVerification(configuration: FaceVerificationConfiguration, callbacks: FaceFlowCallbacks) -> FaceRequest { fatalError("Compile only") }
 }

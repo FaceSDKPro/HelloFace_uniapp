@@ -231,6 +231,7 @@ for (const file of ['pages/index/index.vue', 'demo-uni-app-x/pages/index/index.u
     assert.equal(options.faceID, 'demo-user')
     // 阈值使用插件默认值；静默活体必须显式传递用户选择。
     assert.equal(options.threshold, undefined)
+    assert.equal(options.rgbLivenessThreshold, undefined)
     assert.equal(options.silentLiveness, true)
     assert.deepEqual(Array.from(options.actions), ['blink', 'nodHead'])
     options.success({ code: 202, msg: '活体未通过', errMsg: 'verifyFace:ok', faceID: 'demo-user', passed: false,
@@ -284,6 +285,7 @@ for (const file of ['pages/index/index.vue', 'demo-uni-app-x/pages/index/index.u
     state.detect()
     const options = calls[0].options
     assert.equal(calls[0].name, 'detectLiveness')
+    assert.equal(options.rgbLivenessThreshold, undefined)
     assert.equal(options.faceID, undefined)
     assert.equal(options.referenceFeature, undefined)
     assert.equal(options.silentLiveness, undefined) // SDK 始终静默；页面不传虚假的关闭参数。

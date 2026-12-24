@@ -12,7 +12,8 @@ struct CameraStateChecks {
         check(HelloFaceVerifyCaptureProgress.duration == 0.7, "Match SDK hold duration")
         check(progress.update(enrollment: true, stage: "HOLD_STILL"), "Start the first hold")
         check(!progress.update(enrollment: true, stage: "HOLD_STILL"), "Repeated progress must not restart")
-        for stage in ["WAITING_FOR_FACE", "MULTIPLE_FACES", "FACE_TOO_SMALL", "FACE_NOT_FRONTAL", "FACE_FORWARD", "FACE_UNSTABLE"] {
+        for stage in ["WAITING_FOR_FACE", "MULTIPLE_FACES", "FACE_TOO_SMALL", "FACE_TOO_LARGE",
+                      "FACE_TOO_BLURRY", "FACE_NOT_FRONTAL", "FACE_FORWARD", "FACE_UNSTABLE"] {
             _ = progress.update(enrollment: true, stage: "HOLD_STILL")
             check(!progress.update(enrollment: true, stage: stage) && !progress.holding, "Invalid face resets hold")
         }

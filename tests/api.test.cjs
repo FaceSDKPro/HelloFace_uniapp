@@ -97,7 +97,7 @@ for (const platform of ['app-android', 'app-ios', 'app-harmony']) {
     api.verifyFace({ faceID: '  user-1  ', onProgress: p => progress.push(p),
       success: r => successes.push(r), complete: r => completed.push(r) })
     assert.equal(calls.length, 1)
-    assert.deepEqual(calls[0].params, { faceID: 'user-1', threshold: 0.8, silentLiveness: true,
+    assert.deepEqual(calls[0].params, { faceID: 'user-1', threshold: 0.8, rgbLivenessThreshold: 0.88, silentLiveness: true,
       actions: [], actionTimeoutMs: 3000, faceTimeoutMs: 15000, camera: 'front' })
     calls[0].reply(JSON.stringify({ event: 'progress', code: 'OK', data: { stage: 'PERFORM_ACTION', action: 'blink', stepNumber: 1, stepCount: 2 } }))
     assert.equal(progress[0].action, 'blink')
@@ -108,6 +108,49 @@ for (const platform of ['app-android', 'app-ios', 'app-harmony']) {
     assert.equal(successes[0].similarity, 0.99)
     assert.equal(successes[0].livenessScore, null)
     assert.equal(completed.length, 1)
+  })
+  test(`${platform}: threshold overrides are independent, inclusive and scoped to one request`, () => {
+    const { api, calls } = load(platform)
+    for (const [threshold, rgbLivenessThreshold] of [[0, 0.80], [0.83, 0.925], [1, 0.99]]) {
+      api.verifyFace({ faceID: 'u', threshold, rgbLivenessThreshold, silentLiveness: false, actions: ['blink'] })
+      const verify = calls.at(-1).params
+      assert.equal(verify.threshold, threshold)
+      assert.equal(verify.rgbLivenessThreshold, rgbLivenessThreshold)
+      assert.equal(verify.silentLiveness, false)
+      assert.deepEqual(verify.actions, ['blink'])
+      api.detectLiveness({ rgbLivenessThreshold })
+      assert.equal(calls.at(-1).params.rgbLivenessThreshold, rgbLivenessThreshold)
+      assert.equal(calls.at(-1).params.threshold, undefined)
+    }
+    api.verifyFace({ faceID: 'u', threshold: 0.84 })
+    assert.equal(calls.at(-1).params.rgbLivenessThreshold, 0.88)
+    api.verifyFace({ faceID: 'u', rgbLivenessThreshold: 0.91 })
+    assert.equal(calls.at(-1).params.threshold, 0.80)
+    assert.equal(calls.at(-1).params.silentLiveness, true)
+    api.detectLiveness({})
+    assert.equal(calls.at(-1).params.rgbLivenessThreshold, 0.88)
+  })
+  test(`${platform}: invalid thresholds fail before camera access and complete exactly once`, () => {
+    const { api, calls } = load(platform)
+    for (const [method, key, values] of [
+      ['verifyFace', 'threshold', [-0.001, 1.001, NaN, Infinity, '0.8', false]],
+      ...['verifyFace', 'detectLiveness'].map(method =>
+        [method, 'rgbLivenessThreshold', [0.799999, 0.990001, NaN, Infinity, -Infinity, '0.88', true]])
+    ]) {
+      for (const value of values) {
+        const events = []
+        const params = method === 'verifyFace' ? { faceID: 'u', silentLiveness: false } : {}
+        api[method]({ ...params, [key]: value, fail: e => {
+          events.push('fail')
+          assert.equal(e.code, 101)
+          assert.equal(e.errCode, 9011001)
+          assert.equal(e.sdkCode, 'INVALID_ARGUMENT')
+          assert.ok(e.detail.includes(key))
+        }, complete: () => events.push('complete') })
+        assert.deepEqual(events, ['fail', 'complete'])
+      }
+    }
+    assert.equal(calls.length, 0)
   })
   test(`${platform}: optional progress action and absent enrollment feature are explicit null`, () => {
     const { api, calls } = load(platform)
@@ -446,7 +489,7 @@ for (const platform of ['app-android', 'app-ios', 'app-harmony']) {
     let result, complete = 0, progress = 0
     api.detectLiveness({ onProgress: () => progress++, success: value => { result = value }, complete: () => complete++ })
     assert.equal(calls[0].method, 'detectLiveness')
-    assert.deepEqual(calls[0].params, { faceID: '', actions: [], actionTimeoutMs: 3000, faceTimeoutMs: 15000, camera: 'front' })
+    assert.deepEqual(calls[0].params, { faceID: '', rgbLivenessThreshold: 0.88, actions: [], actionTimeoutMs: 3000, faceTimeoutMs: 15000, camera: 'front' })
     calls[0].reply(JSON.stringify({ event: 'progress', code: 'OK', data: { stage: 'WAITING_FOR_FACE' } }))
     assert.equal(progress, 1)
     assert.equal(complete, 0)

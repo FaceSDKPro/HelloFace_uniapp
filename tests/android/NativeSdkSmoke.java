@@ -15,6 +15,11 @@ import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Color;
 import android.util.Base64;
+import com.hiface.sdk.HiFaceSdk;
+import com.hiface.sdk.capture.FaceCaptureConfig;
+import com.hiface.sdk.capture.FaceCaptureResult;
+import com.hiface.sdk.liveness.FaceLivenessConfig;
+import com.hiface.sdk.verification.FaceVerificationConfig;
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
@@ -85,6 +90,30 @@ public final class NativeSdkSmoke extends Instrumentation {
             return Base64.encodeToString(bytes.toByteArray(), Base64.NO_WRAP);
         } finally { image.recycle(); }
     }
+    private void checkThresholds(String feature) {
+        for (float rgb : new float[] {0.80f, 0.88f, 0.925f, 0.99f}) {
+            FaceLivenessConfig live = FaceLivenessConfig.builder().rgbLivenessThreshold(rgb).build();
+            if (live.getRgbLivenessThreshold() != rgb) throw new IllegalStateException("Wrong standalone RGB threshold");
+            for (float threshold : new float[] {0f, 0.80f, 0.83f, 1f}) {
+                for (boolean silent : new boolean[] {true, false}) {
+                    FaceVerificationConfig config = FaceVerificationConfig.builder().referenceFeature(feature)
+                        .threshold(threshold).enableSilentLiveness(silent).rgbLivenessThreshold(rgb).build();
+                    if (config.getThreshold() != threshold || config.getRgbLivenessThreshold() != rgb ||
+                        config.isSilentLivenessEnabled() != silent) throw new IllegalStateException("Wrong verification settings");
+                }
+            }
+        }
+        report("PASS real Android SDK standalone and verification threshold bounds and independent switch");
+    }
+    private FaceCaptureResult captureForRetake() throws Exception {
+        try (InputStream input = getContext().getAssets().open("demo-face.png");
+             HiFaceSdk sdk = HiFaceSdk.builder(target).build()) {
+            Bitmap image = BitmapFactory.decodeStream(input);
+            try {
+                return sdk.capture().captureImageBlocking(image, FaceCaptureConfig.enrollment()).requireValue();
+            } finally { image.recycle(); }
+        }
+    }
     private void checkImageImport(JSONObject fixture) throws Exception {
         JSONObject identity = new JSONObject().put("faceID", faceID);
         JSONObject incoming = new JSONObject().put("faceID", faceID).put("imageBase64", fixture.getString("imageBase64"));
@@ -95,6 +124,7 @@ public final class NativeSdkSmoke extends Instrumentation {
         if (!feature.matches("HF1:[A-Za-z0-9_-]{600}") || imported.getJSONObject("data").has("passed"))
             throw new IllegalStateException("Image import must return a feature without an identity verdict");
         checks++; report("PASS imported baseline has HF1 format without identity verdict");
+        checkThresholds(feature);
         expect(call("getFaceFeature", identity).terminal(), "OK", "read imported baseline");
         expect(call("syncFaceImage", incoming).terminal(), "ALREADY_EXISTS", "image overwrite protection");
         incoming.put("overwrite", true).put("imageBase64", "bm90IGFuIGltYWdl");
@@ -168,7 +198,7 @@ public final class NativeSdkSmoke extends Instrumentation {
                 throw new IllegalStateException("Feature round trip changed data");
             checks++; report("PASS feature round trip preserved data");
             expect(call("setFaceFeature", incoming).terminal(), "ALREADY_EXISTS", "overwrite protection");
-            JSONObject verification = new JSONObject().put("faceID", faceID).put("threshold", 0.8)
+            JSONObject verification = new JSONObject().put("faceID", faceID).put("threshold", 0.83).put("rgbLivenessThreshold", 0.99)
                 .put("silentLiveness", false).put("actions", new org.json.JSONArray())
                 .put("actionTimeoutMs", 2000).put("faceTimeoutMs", 1000).put("camera", "front");
             JSONObject verdict = call("verifyFace", verification).terminal();
@@ -184,6 +214,7 @@ public final class NativeSdkSmoke extends Instrumentation {
             expect(call("cancel", new JSONObject()).terminal(), "OK", "cancel request acknowledged");
             expect(active.terminal(), "CANCELLED", "active request cancelled");
             expect(call("getFaceFeature", identity).terminal(), "OK", "operation slot released after cancel");
+            final FaceCaptureResult retakeSample = captureForRetake();
             ActivityMonitor monitor = addMonitor("uts.sdk.modules.HelloFaceVerify.HelloFaceVerifyCameraActivity", null, false);
             Pending enrollment = call("enrollFace", new JSONObject().put("faceID", faceID).put("overwrite", true).put("camera", "front"));
             final Activity captureActivity = waitForMonitorWithTimeout(monitor, 10000);
@@ -197,9 +228,9 @@ public final class NativeSdkSmoke extends Instrumentation {
             runOnMainSync(new Runnable() {
                 @Override public void run() {
                     try {
-                        // Inject only the confirmation state. No image is recognized or saved by this UI test.
-                        java.lang.reflect.Field field = captureActivity.getClass().getDeclaredField("capturedFeature");
-                        field.setAccessible(true); field.set(captureActivity, unchangedFeature);
+                        // Stage a real fixture capture for retake without confirming or saving it.
+                        java.lang.reflect.Field field = captureActivity.getClass().getDeclaredField("captured");
+                        field.setAccessible(true); field.set(captureActivity, retakeSample);
                         Method retake = captureActivity.getClass().getDeclaredMethod("retake");
                         retake.setAccessible(true); retake.invoke(captureActivity);
                     } catch (Throwable error) { retakeError[0] = error; }
@@ -221,6 +252,7 @@ public final class NativeSdkSmoke extends Instrumentation {
             // No local enrollment exists: use the supplied reference for this operation only.
             created = true; // Cleanup also covers an unintended persistence regression.
             verification.put("referenceFeature", fixture.getString("feature"))
+                .put("silentLiveness", true).put("rgbLivenessThreshold", 0.80)
                 .put("featureSpaceID", "jdx-feature-v1").put("faceTimeoutMs", 1000);
             JSONObject transientResult = call("verifyFace", verification).terminal();
             expect(transientResult, "OK", "transient reference reaches the real SDK without local enrollment");

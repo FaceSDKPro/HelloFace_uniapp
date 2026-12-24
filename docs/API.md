@@ -25,7 +25,7 @@ enrollFace({
   fail: (err) => { /* 按 err.errCode / err.sdkCode 提示 */ }
 })
 
-// 用户后续点击“验证”时调用；默认前置、阈值 0.80、静默活体开启。
+// 默认前置相机，1:1 相似度阈值 0.80，静默活体开启且阈值为 0.88。
 verifyFace({
   faceID: 'user-001',
   success: (res) => {
@@ -68,6 +68,8 @@ detectLiveness({
 
 录入固定为“采集 → 预览 → 确认保存”。确认保存成功后，`success` 返回 HF1 特征和可用的 [SDK 结束帧整图](#相机结束帧)。重新采集或确认前取消不会替换原基准。下文两种超时参数用于验证和独立活体，录入不接受它们，也不支持跳过确认。
 
+相机录入使用 SDK 默认清晰度检查。抓拍模糊时，`onProgress` 返回 `FACE_TOO_BLURRY`，原生页重置倒计时并继续采集，无需再次调用 `enrollFace`。
+
 ### verifyFace(options)
 
 | 参数 | 类型 | 必填 / 默认 | 说明 |
@@ -75,7 +77,8 @@ detectLiveness({
 | `faceID` | string | 必填 | 本机验证须与录入一致；直接传基准时用于关联此次业务 |
 | `referenceFeature` | string | 不传 | 完整 HF1 基准；传入后优先使用它，不使用或修改本机基准 |
 | `featureSpaceID` | string | 不传 | 与 referenceFeature 成对传入，使用录入/读取结果中的原值 |
-| `threshold` | number | `0.80` | 有限数值 0..1；相似度不是身份概率，调低会放宽要求 |
+| `threshold` | number | `0.80` | 1:1 身份相似度阈值，范围 0–1（含边界），调低会放宽比对要求 |
+| `rgbLivenessThreshold` | number | `0.88` | RGB 静默活体阈值，范围 0.80–0.99（含边界），仅在 `silentLiveness` 开启时生效 |
 | `silentLiveness` | boolean | `true` | 是否开启静默活体；false 不会清除 actions |
 | `actions` | FaceAction[] | `[]` | 按顺序执行，最多 4 步，可重复；空数组不做动作活体 |
 | `actionTimeoutMs` | number | `3000` | 每步动作超时，2000..30000 的整数毫秒 |
@@ -87,16 +90,20 @@ detectLiveness({
 `FaceAction` 为 `'blink'`（眨眼）、`'openMouth'`（张嘴）、`'shakeHead'`（摇头）、`'nodHead'`（点头）。`FaceCamera` 和 `FaceAction` 提供编辑器值域提示，运行时也校验参数。数字/布尔值请使用实际类型，不传 `'0.8'`、`'false'` 等字符串。
 
 ```js
-// 增加动作只需传数组；默认静默活体继续生效。
+// 本次验证调整两个阈值，并追加动作。省略阈值时使用各自的默认值。
 verifyFace({
   faceID: 'user-001',
+  threshold: 0.82,
+  rgbLivenessThreshold: 0.92,
   actions: ['blink', 'nodHead'],
   actionTimeoutMs: 3000,
   success: (res) => { /* 仍以 res.passed === true 判断 */ }
 })
 ```
 
-静默与动作是两个独立选项。两套 Demo 的 1:1 验证和独立活体检测均默认开启动作活体，预选眨眼和点头。可从四种动作中选择并按列表顺序执行，开启动作时至少保留一项。
+两个阈值只影响当次请求，必须是范围内的有限数值。越界时在打开相机前触发 `fail`（`code: 101`、`errCode: 9011001`），随后触发 `complete`。设置 `rgbLivenessThreshold` 不会开启静默活体。RGB 活体分数等于阈值时通过该项检查，最终结论仍以 `passed` 为准。
+
+静默与动作是两个独立选项。两套 Demo 均使用默认阈值，不提供阈值编辑入口。1:1 验证和独立活体检测均默认开启动作活体，预选眨眼和点头。可从四种动作中选择并按列表顺序执行，开启动作时至少保留一项。
 
 | `silentLiveness` | `actions` | 验证内容 |
 | --- | --- | --- |
@@ -116,6 +123,7 @@ import { detectLiveness, extractFaceFeature, getFaceStatue } from '@/uni_modules
 
 // 无需 faceID 或已录基准。省略 actions 时只做静默活体；传入后再叠加动作。
 detectLiveness({
+  rgbLivenessThreshold: 0.92,
   actions: ['blink', 'nodHead'],
   success: res => { if (res.passed === true) { /* 活体通过，不表示身份匹配 */ } },
   fail: err => { /* err.code / err.msg */ }
@@ -136,13 +144,13 @@ getFaceStatue({
 
 | 接口 | 必要输入 | 可选配置 | 成功结果 |
 | --- | --- | --- | --- |
-| `detectLiveness` | options 对象，可为 `{}` | `actions: []`、`actionTimeoutMs: 3000`、`faceTimeoutMs: 15000`、`camera: 'front'`、`onProgress` | `passed / outcome / livenessScore`，有结束帧时附 JPEG；`feature / similarity` 为 null |
+| `detectLiveness` | options 对象，可为 `{}` | `rgbLivenessThreshold: 0.88`、`actions: []`、`actionTimeoutMs: 3000`、`faceTimeoutMs: 15000`、`camera: 'front'`、`onProgress` | `passed / outcome / livenessScore`，有结束帧时附 JPEG；`feature / similarity` 为 null |
 | `extractFaceFeature` | `imageBase64` | 通用回调 | `feature / featureSpaceID`；不作身份或活体判定 |
 | `getFaceStatue` | `faceID` | 通用回调 | `exists: true / false`；不返回原始特征，不初始化识别 SDK |
 
 三者沿用 `success / fail / complete`，返回 `void`。独立活体与图片提取不绑定用户，回调 `faceID` 为空串；状态查询返回归一化后的输入标识。独立活体支持进度与 `cancel()`，参数限制及后台释放/亮度恢复与验证共用。取消只作用于相机，不取消图片提取或存储操作；操作槽未释放前其他调用仍返回 104。
 
-独立活体接口在 `actions` 为空时执行静默活体，传入动作时按顺序执行挑战。需要单独控制身份比对的静默活体和动作挑战时，使用 `verifyFace`。参见 [SDK 0.8.21 的活体与 1:1 验证说明](https://github.com/FaceSDKPro/HelloFace/blob/47da97847589c45cb2d91344728eadb39a52a2c9/platforms/Harmony/SDK.zh-CN.md#活体与-11-验证)。
+独立活体始终执行静默检测，传入动作时先完成动作挑战。`rgbLivenessThreshold` 取值 0.80–0.99（含边界），校验规则与 `verifyFace` 一致。独立活体不比对身份，无需传 `threshold`。参见 [SDK 0.8.60 的活体与 1:1 验证说明](https://github.com/FaceSDKPro/HelloFace/blob/edbc39874c28a311a53b27ce8fa8e6bd8fa08782/platforms/Harmony/SDK.zh-CN.md#活体与-11-验证)。
 
 Vue/uvue 首页在“1:1 人脸验证”下方提供“独立活体检测”卡片，点击“开始活体检测”即可演示；无需先录入或填写 faceID。该卡片单独保存动作开关和勾选结果，关闭动作时只做静默活体，打开时追加所选动作，默认眨眼、点头，至少保留一项。`detectLiveness({ actions: [] })` 是有效的静默活体调用，现有接口没有“两种活体都关闭”的状态；“两个都关闭应报参数错误”不适用于当前契约。身份验证的两个开关都关闭时，`verifyFace` 仍按既有约定只比对身份。
 

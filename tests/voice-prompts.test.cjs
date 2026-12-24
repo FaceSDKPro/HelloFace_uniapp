@@ -68,7 +68,7 @@ function fakeSpeech(supported = true, locale = 'zh-CN') {
 test('native speech text follows the camera prompt for known stages and actions', () => {
   for (const locale of ['zh-Hans-CN', 'en-GB', 'id-ID']) {
     const strings = new Strings(locale)
-    for (const stage of ['WAITING_FOR_FACE', 'FACE_TOO_SMALL', 'MULTIPLE_FACES', 'FACE_NOT_FRONTAL', 'FACE_FORWARD', 'HOLD_STILL']) {
+    for (const stage of ['WAITING_FOR_FACE', 'FACE_TOO_SMALL', 'FACE_TOO_LARGE', 'MULTIPLE_FACES', 'FACE_NOT_FRONTAL', 'FACE_FORWARD', 'HOLD_STILL']) {
       assert.equal(strings.speechGuidance(stage, undefined), strings.guidance(stage, undefined))
     }
     for (const action of ['blink', 'openMouth', 'shakeHead', 'nodHead']) {
@@ -79,6 +79,8 @@ test('native speech text follows the camera prompt for known stages and actions'
     assert.equal(strings.speechGuidance('UNKNOWN', undefined), undefined)
   }
   const strings = new Strings('zh-Hans-CN')
+  assert.equal(strings.guidance('FACE_TOO_BLURRY', undefined), '人脸模糊，请保持稳定')
+  assert.equal(strings.guidance('FACE_TOO_LARGE', undefined), '请后退一些')
   for (const stage of ['WAITING_FOR_FACE', 'FACE_NOT_FRONTAL', 'FACE_FORWARD', 'HOLD_STILL', 'FACE_UNSTABLE']) {
     assert.equal(strings.guidance(stage, undefined), '请正对屏幕')
   }

@@ -1,19 +1,19 @@
 {
-  "feature": "HF1:GP9CnarsEho4fwncF0waLY8O6rTw5VGXWYvmieHDtOLUl65Yy4LKalhSob93vdjZE-FSQq2UaLRPwIkOK-gsEyCNQlSnDw9Bk0ZF91PfyEU54wZ14a0YwiP109u8iO6SBy1lPEc5pAZwm7BpFerLz-A-XPWtpU_sxhExw8iIF9N01nya9tm_SuFC1M3dT1zqAsLScUGkuhnpO2YulRIzhTelpHUGTMtQ5juBSAMGMerOcRLjKhFU1WLBM5hz5MBzJaJoqmLRxy7sKLUQxFllS6cN5U5pLZUFOR-zkKWHGAeqvYWJ60WqY2mhbeSd594_uJ1ySpDPxIytbcfN6dGLDYd5lh9wWp3sSi-YxlTqdQaN5kBxLexsleCjioDTpk-uwYze0yiTXkQa8k347ZteZTJsZe2kPIj-VXpRsLdy7muGr1dHqMnLWXBiTpEV3VhP16mgzqM-x-imVUbDWO8pxYTNtSQp482SyeKoNKTMVr3RuFdbwETqIOb557nFdWRYiFupeyEL1WxgPqUDI_lX1sOeziOYZ-HLesds2lLYqXjSEoVu27KFLfT30GdMnzJ0-LAZsW5ZtJeV5j1tEYUprSLH",
+  "feature": "HF1:GPNCpbLcEZm6eQnUF6vZrJEO8qTwpVGXWZPWqiJDtubcp-3ZTYLGYkhSokF3udD5VCFSPq2UWLTPQIsKI9fMEyGRSlyXLw9DkUpN91QgSENB6vZV4SwYuhv19Bq9iuqaB00kvUVBrAZwm69pFeLLz5--WvGthU-tRRMpy8ioF1Nw0nybFxnATN06xI4dzlzh-sKycUKktiHpO6WulRIzdXdlJXUGVNtQpjx9TAMGMerOcRLjSfFUVWLBM5h0JUBvJZJoqmLRxyrsONTPxFdlU4cOJU5nLZ0U-V-ykqV_B-frPYeN40WqYuufZeyN6F3AupVqOpDPQ5CpZcfOKU-JCX-Jtl9wWpnsSg_YxVjqjQZN5cBvNfR8dmEhiITjpi_vw4ziwzhzXcMY8k3o7RrdZzJ0Ve2kPIT2VYpx8Ldw8nOGr9bHqM3DWXCiTZMV1WhvmCqiyqNOx6kmVUbLeQ8pRYLJvSPKJE2SyeKIVKVKVLnRqDdcQETqIOb557rFdWRIZ9wneyEDxSxgvaD_I_lXlsOexiOoR-FMfMds2hLYpnrWApVuW7SDJfT30KbNozJ06LBZsWxVvKe1pb1tDYU57WLI",
   "featureSpaceID": "jdx-feature-v1",
   "imageSha256": "d02a54e1b86cd1495b2bebbedb93474010aa21dbb8b6a12494a4168eeffb5c8a",
-  "sdkVersion": "0.8.11",
+  "sdkVersion": "0.8.60",
   "extractionAPI": "Android SDK capture().extractFeatureBlocking",
   "source": "AI-generated fictional adult; 200x200 PNG compressed with TinyPNG",
-  "sdkCommit": "dc60c7b15ebf8038fb73a752bcea3590bbd86eaf",
-  "extractionPlatform": "HarmonyOS API 26",
+  "sdkCommit": "edbc39874c28a311a53b27ce8fa8e6bd8fa08782",
+  "extractionPlatform": "Android API 36",
   "modelArtifacts": {
-    "app-ios/Frameworks/HiFace.xcframework/ios-arm64/HiFace.framework/HiFaceModels/derarfni.bphfm": "284a6f180e31e6fd0fe30d515d15c6977c80c40634ecdccd415b605ce3947c90",
-    "app-ios/Frameworks/HiFace.xcframework/ios-arm64/HiFace.framework/HiFaceModels/erutaef.bphfm": "f4b945e1420a4ee3740ea8b231dad23a91ce70379e5bbf181bafe4cd0c765528",
-    "app-ios/Frameworks/HiFace.xcframework/ios-arm64/HiFace.framework/HiFaceModels/kcehc.bphfm": "f06a7a9755321257fc654940f33e6eaf66eeff89e20cf8e5d1112e6a21d8f793",
-    "app-ios/Frameworks/HiFace.xcframework/ios-arm64/HiFace.framework/HiFaceModels/m_tnelis.bphfm": "19feb19d4dcd241b4f45b3b25721a1e244e6e88ee7da56ff0d91e814dec2ef83",
-    "app-ios/Frameworks/HiFace.xcframework/ios-arm64/HiFace.framework/HiFaceModels/manifest.json": "9061d341b68f89ff5b43309879e9b6d2d53fa9a204099724ea9ee5016d3b4182",
-    "app-ios/Frameworks/HiFace.xcframework/ios-arm64/HiFace.framework/HiFaceModels/s_tnelis.bphfm": "5eebba44a5c7df5ed4bf13d807bf0eed5ea54e9c7a438353f7aa22e32ded0ce0",
+    "app-ios/Frameworks/HiFace.xcframework/ios-arm64/HiFace.framework/HiFaceModels/derarfni.bphfm": "d6456ca763b0f7249ad77e2339271b9f5d1e6cd929d4472cf259454a003ce049",
+    "app-ios/Frameworks/HiFace.xcframework/ios-arm64/HiFace.framework/HiFaceModels/erutaef.bphfm": "8a907a88550d4d89520d9198ff8ebda38fdb8d512a841c61668a16b0ef951f29",
+    "app-ios/Frameworks/HiFace.xcframework/ios-arm64/HiFace.framework/HiFaceModels/kcehc.bphfm": "24a1c9554a819803a86ff026f67eda18c7a6d12b8195c20484cd1aa0980174bd",
+    "app-ios/Frameworks/HiFace.xcframework/ios-arm64/HiFace.framework/HiFaceModels/m_tnelis.bphfm": "df21a6faefe0eee6706162ab98b912defcb0d7ddc9a629649a1e7a260364488f",
+    "app-ios/Frameworks/HiFace.xcframework/ios-arm64/HiFace.framework/HiFaceModels/manifest.json": "3f5dc448aecc661dbee8425e662429ced1c712529b46174a826287891854434d",
+    "app-ios/Frameworks/HiFace.xcframework/ios-arm64/HiFace.framework/HiFaceModels/s_tnelis.bphfm": "d223cf406520a94c04de9af24dbb2bfc43c64372bb681daa0ba628874978f2c6",
     "app-ios/Frameworks/HiFace.xcframework/ios-arm64/HiFace.framework/HiFaceModels/skramdnal.bphfm": "6d0b5ff73d3fb9100d0bb89723523f9aed4c0c874f638238b8a748247d16d4a8"
   }
 }

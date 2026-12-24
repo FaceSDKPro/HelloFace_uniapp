@@ -25,7 +25,13 @@ function loadFlow(brightness = -1, keepScreenOn = false, method = 'enrollFace', 
     async setWindowKeepScreenOn(value) { changes.push(['keep', value]) },
     async setWindowBrightness(value) { changes.push(['brightness', value]) }
   }
+  const sdk = { close() {} }
   vm.runInNewContext(compiled, { exports, image,
+    unwrap: value => value,
+    FaceAction: { BLINK: 1 },
+    FaceCaptureConfig: { enrollment: () => 'enrollment' },
+    FaceLivenessConfig: class { constructor(...args) { this.args = args } },
+    FaceVerificationConfig: class { constructor(...args) { this.args = args } },
     i18n: { System: { getSystemLanguage: () => 'zh-Hans' } },
     HelloFaceVerifyStrings: class { voiceLocale = 'zh-CN' },
     HelloFaceVerifySpeech: class {
@@ -42,9 +48,33 @@ function loadFlow(brightness = -1, keepScreenOn = false, method = 'enrollFace', 
     envelope: (...args) => JSON.stringify(args), errorEnvelope: error => error.message,
     BridgeError: class extends Error {}
   }, { filename })
-  const flow = new exports.CameraFlow({}, mainWindow, { close() {} }, method, params, undefined, () => {}, result => results.push(result))
-  return { flow, mainWindow, changes, results, speech, image }
+  const flow = new exports.CameraFlow({}, mainWindow, sdk, method, params, undefined, () => {}, result => results.push(result))
+  return { flow, mainWindow, changes, results, speech, image, sdk }
 }
+
+test('Harmony SDK: enrollment config and threshold positions keep recording and multi-face disabled', async () => {
+  for (const [method, params, expected] of [
+    ['enrollFace', {}, 'enrollment'],
+    ['detectLiveness', {}, [[], 3000, 15000, false, false, 0.88]],
+    ['detectLiveness', { actions: ['blink'], rgbLivenessThreshold: 0.99 }, [[1], 3000, 15000, false, false, 0.99]],
+    ['verifyFace', {}, ['ref', 0.80, true, [], 3000, 15000, false, false, 0.88]],
+    ['verifyFace', { threshold: 0, silentLiveness: false, rgbLivenessThreshold: 0.80 },
+      ['ref', 0, false, [], 3000, 15000, false, false, 0.80]]
+  ]) {
+    const { flow, sdk } = loadFlow(-1, false, method, params)
+    flow.reference = 'ref'
+    sdk.whenReady = async () => true
+    const stop = new Error('stop before opening camera')
+    const start = config => {
+      assert.deepEqual(structuredClone(config.args ?? config), expected)
+      throw stop
+    }
+    sdk.capture = () => ({ startCameraCapture: start })
+    sdk.liveness = () => ({ startCameraLiveness: start })
+    sdk.verification = () => ({ startCameraVerification: start })
+    await assert.rejects(flow.setup('surface'), error => error === stop)
+  }
+})
 
 test('Harmony screen: capture and restore original window brightness, including system-following mode', async () => {
   for (const previous of [-1, 0.35, 1]) {

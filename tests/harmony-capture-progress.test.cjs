@@ -48,10 +48,11 @@ test('Harmony capture ring: one 700ms hold animates, repeated progress does not 
   assert.equal(overlay.captured, false)
 })
 
-test('Harmony capture ring: lost, small, multiple, nonfrontal or unstable face resets the hold', () => {
+test('Harmony capture ring: face size, blur and other guidance reset the hold', () => {
   const { overlay, timers, tick } = loadProgress()
   let now = 0
-  for (const stage of ['WAITING_FOR_FACE', 'MULTIPLE_FACES', 'FACE_TOO_SMALL', 'FACE_NOT_FRONTAL', 'FACE_FORWARD', 'FACE_UNSTABLE']) {
+  for (const stage of ['WAITING_FOR_FACE', 'MULTIPLE_FACES', 'FACE_TOO_SMALL', 'FACE_TOO_LARGE',
+    'FACE_TOO_BLURRY', 'FACE_NOT_FRONTAL', 'FACE_FORWARD', 'FACE_UNSTABLE']) {
     overlay.updateCaptureProgress('HOLD_STILL')
     tick(now += 350)
     assert.equal(overlay.captureProgress, 0.5)

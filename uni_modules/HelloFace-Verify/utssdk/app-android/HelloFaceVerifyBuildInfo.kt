@@ -2,5 +2,5 @@
 package uts.sdk.modules.HelloFaceVerify
 
 internal object HelloFaceVerifyBuildInfo {
-    const val FINGERPRINT = "hfv1:a7a94fe9faea59fc9c59a247c72c98eeefbd050a87c51fecf89cdf66cc20c2bc"
+    const val FINGERPRINT = "hfv1:0583ed6369101ac984da9e3d2bad8161fe79b78c644dcdf4a4606313f94860f4"
 }

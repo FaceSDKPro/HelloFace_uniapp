@@ -162,7 +162,7 @@ final class HelloFaceVerifyCameraController: UIViewController {
             self.fail(HelloFaceVerifySDKError.code(error.code), error.message)
         })
         if method == "enrollFace" {
-            request = pipeline.sdk.startCameraCapture(callbacks: callbacks)
+            request = pipeline.sdk.startCameraCapture(config: .enrollment(), callbacks: callbacks)
         } else {
             let actions = try (params["actions"] as? [String] ?? []).map { action -> HiFace.FaceAction in
                 switch action {
@@ -173,17 +173,20 @@ final class HelloFaceVerifyCameraController: UIViewController {
                 default: throw HelloFaceVerifyBridgeError.failure("INVALID_ARGUMENT", "Unknown action")
                 }
             }
+            let rgbLivenessThreshold = (params["rgbLivenessThreshold"] as? NSNumber)?.floatValue ?? 0.88
             if method == "detectLiveness" {
                 let configuration = try FaceLivenessConfiguration(actions: actions,
                     actionTimeoutMilliseconds: (params["actionTimeoutMs"] as? NSNumber)?.int64Value ?? 3000,
-                    faceAcquisitionTimeoutMilliseconds: (params["faceTimeoutMs"] as? NSNumber)?.int64Value ?? 15000)
+                    faceAcquisitionTimeoutMilliseconds: (params["faceTimeoutMs"] as? NSNumber)?.int64Value ?? 15000,
+                    rgbLivenessThreshold: rgbLivenessThreshold)
                 request = pipeline.sdk.startCameraLiveness(configuration: configuration, callbacks: callbacks)
             } else {
                 let configuration = try FaceVerificationConfiguration(referenceFeature: reference ?? "",
                     threshold: (params["threshold"] as? NSNumber)?.floatValue ?? 0.80,
                     requiresSilentLiveness: params["silentLiveness"] as? Bool ?? true, actions: actions,
                     actionTimeoutMilliseconds: (params["actionTimeoutMs"] as? NSNumber)?.int64Value ?? 3000,
-                    faceAcquisitionTimeoutMilliseconds: (params["faceTimeoutMs"] as? NSNumber)?.int64Value ?? 15000)
+                    faceAcquisitionTimeoutMilliseconds: (params["faceTimeoutMs"] as? NSNumber)?.int64Value ?? 15000,
+                    rgbLivenessThreshold: rgbLivenessThreshold)
                 request = pipeline.sdk.startCameraVerification(configuration: configuration, callbacks: callbacks)
             }
         }
@@ -311,6 +314,8 @@ final class HelloFaceVerifyCameraController: UIViewController {
         case .waitingForFace: return "WAITING_FOR_FACE"
         case .multipleFaces: return "MULTIPLE_FACES"
         case .faceTooSmall: return "FACE_TOO_SMALL"
+        case .faceTooLarge: return "FACE_TOO_LARGE"
+        case .faceTooBlurry: return "FACE_TOO_BLURRY"
         case .performAction: return "PERFORM_ACTION"
         case .faceNotFrontal: return "FACE_NOT_FRONTAL"
         case .holdStill: return "HOLD_STILL"

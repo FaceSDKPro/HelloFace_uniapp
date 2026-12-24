@@ -3,6 +3,8 @@ import { HelloFaceVerifyFailImpl } from './unierror.uts'
 import { resultCode, failureCode, statusMessage, legacyErrorCode } from './status.uts'
 
 // 三端入口只选择原生适配器；默认值、参数校验和回调收尾统一在这里维护。
+const DEFAULT_RGB_LIVENESS_THRESHOLD = 0.88
+
 export function createFaceParams(faceID: string): UTSJSONObject {
   return { faceID: typeof faceID == 'string' ? faceID.trim() : '' } as UTSJSONObject
 }
@@ -15,6 +17,7 @@ export function createEnrollParams(options: EnrollFaceOptions): UTSJSONObject {
 export function createVerifyParams(options: VerifyFaceOptions): UTSJSONObject {
   const params = createFaceParams(options.faceID)
   params['threshold'] = options.threshold ?? 0.80
+  params['rgbLivenessThreshold'] = options.rgbLivenessThreshold ?? DEFAULT_RGB_LIVENESS_THRESHOLD
   params['silentLiveness'] = options.silentLiveness ?? true
   params['actions'] = options.actions ?? [] as string[]
   params['actionTimeoutMs'] = options.actionTimeoutMs ?? 3000
@@ -26,6 +29,7 @@ export function createVerifyParams(options: VerifyFaceOptions): UTSJSONObject {
 }
 export function createLivenessParams(options: DetectLivenessOptions): UTSJSONObject {
   const params = createFaceParams('')
+  params['rgbLivenessThreshold'] = options.rgbLivenessThreshold ?? DEFAULT_RGB_LIVENESS_THRESHOLD
   params['actions'] = options.actions ?? [] as string[]
   params['actionTimeoutMs'] = options.actionTimeoutMs ?? 3000
   params['faceTimeoutMs'] = options.faceTimeoutMs ?? 15000
@@ -76,9 +80,13 @@ export function validateParams(method: string, params: UTSJSONObject): string | 
   }
   if (method == 'verifyFace' || method == 'detectLiveness') {
     const threshold = params.getNumber('threshold') ?? -1
+    const rgbLivenessThreshold = params.getNumber('rgbLivenessThreshold') ?? -1
     const actionTimeout = params.getNumber('actionTimeoutMs') ?? -1
     const faceTimeout = params.getNumber('faceTimeoutMs') ?? -1
     if (method == 'verifyFace' && (!Number.isFinite(threshold) || threshold < 0 || threshold > 1)) return invalidArgument('threshold must be within 0..1')
+    if (!Number.isFinite(rgbLivenessThreshold) || rgbLivenessThreshold < 0.80 || rgbLivenessThreshold > 0.99) {
+      return invalidArgument('rgbLivenessThreshold must be within 0.80..0.99')
+    }
     if (method == 'verifyFace' && params.getBoolean('silentLiveness') == null) return invalidArgument('silentLiveness must be a boolean')
     if (!Number.isInteger(actionTimeout) || actionTimeout < 2000 || actionTimeout > 30000) return invalidArgument('actionTimeoutMs must be an integer within 2000..30000')
     if (!Number.isInteger(faceTimeout) || faceTimeout < 1000 || faceTimeout > 60000) return invalidArgument('faceTimeoutMs must be an integer within 1000..60000')

@@ -62,7 +62,7 @@ export class HelloFaceVerifyPresentation {
     static readonly disabledAlpha: number = 0.55;
     static readonly dialogScrimAlpha: number = 0.62;
 
-    static isWarning(stage: string): boolean { return ["MULTIPLE_FACES", "FACE_TOO_SMALL", "FACE_NOT_FRONTAL"].includes(stage); }
+    static isWarning(stage: string): boolean { return ["MULTIPLE_FACES", "FACE_TOO_SMALL", "FACE_TOO_LARGE", "FACE_TOO_BLURRY", "FACE_NOT_FRONTAL"].includes(stage); }
 }
 
 export class HelloFaceVerifyStrings {
@@ -118,12 +118,14 @@ export class HelloFaceVerifyStrings {
         switch (stage) {
             case "MULTIPLE_FACES": return this.localized("请保持画面中只有一人", "One person in view", "Satu orang saja di kamera");
             case "FACE_TOO_SMALL": return this.localized("请靠近一些", "Move a little closer", "Mendekat sedikit");
+            case "FACE_TOO_LARGE": return this.localized("请后退一些", "Move back a little", "Mundur sedikit");
+            case "FACE_TOO_BLURRY": return this.localized("人脸模糊，请保持稳定", "Blurry face, hold still", "Wajah buram, jangan bergerak");
             default: return this.liveTitle;
         }
     }
     speechGuidance(stage: string, action: string | undefined): string | undefined {
         if (stage === "PERFORM_ACTION" && (action === undefined || !["blink", "openMouth", "shakeHead", "nodHead"].includes(action))) return undefined;
-        if (stage !== "PERFORM_ACTION" && !["WAITING_FOR_FACE", "MULTIPLE_FACES", "FACE_TOO_SMALL", "FACE_NOT_FRONTAL", "FACE_FORWARD", "HOLD_STILL"].includes(stage)) return undefined;
+        if (stage !== "PERFORM_ACTION" && !["WAITING_FOR_FACE", "MULTIPLE_FACES", "FACE_TOO_SMALL", "FACE_TOO_LARGE", "FACE_NOT_FRONTAL", "FACE_FORWARD", "HOLD_STILL"].includes(stage)) return undefined;
         return this.guidance(stage, action);
     }
     phase(stage: string, step: number, count: number): string {

@@ -64,7 +64,7 @@ internal object HelloFaceVerifyPresentation {
     const val disabledAlpha: Float = 0.55f
     const val dialogScrimAlpha: Float = 0.62f
 
-    fun isWarning(stage: String): Boolean = stage in listOf("MULTIPLE_FACES", "FACE_TOO_SMALL", "FACE_NOT_FRONTAL")
+    fun isWarning(stage: String): Boolean = stage in listOf("MULTIPLE_FACES", "FACE_TOO_SMALL", "FACE_TOO_LARGE", "FACE_TOO_BLURRY", "FACE_NOT_FRONTAL")
 }
 
 internal class HelloFaceVerifyStrings(languageTag: String) {
@@ -112,12 +112,14 @@ internal class HelloFaceVerifyStrings(languageTag: String) {
         return when (stage) {
             "MULTIPLE_FACES" -> localized("请保持画面中只有一人", "One person in view", "Satu orang saja di kamera")
             "FACE_TOO_SMALL" -> localized("请靠近一些", "Move a little closer", "Mendekat sedikit")
+            "FACE_TOO_LARGE" -> localized("请后退一些", "Move back a little", "Mundur sedikit")
+            "FACE_TOO_BLURRY" -> localized("人脸模糊，请保持稳定", "Blurry face, hold still", "Wajah buram, jangan bergerak")
             else -> liveTitle
         }
     }
     fun speechGuidance(stage: String, action: String?): String? {
         if (stage == "PERFORM_ACTION" && action !in listOf("blink", "openMouth", "shakeHead", "nodHead")) return null
-        if (stage != "PERFORM_ACTION" && stage !in listOf("WAITING_FOR_FACE", "MULTIPLE_FACES", "FACE_TOO_SMALL", "FACE_NOT_FRONTAL", "FACE_FORWARD", "HOLD_STILL")) return null
+        if (stage != "PERFORM_ACTION" && stage !in listOf("WAITING_FOR_FACE", "MULTIPLE_FACES", "FACE_TOO_SMALL", "FACE_TOO_LARGE", "FACE_NOT_FRONTAL", "FACE_FORWARD", "HOLD_STILL")) return null
         return guidance(stage, action)
     }
     fun phase(stage: String, step: Int, count: Int): String =

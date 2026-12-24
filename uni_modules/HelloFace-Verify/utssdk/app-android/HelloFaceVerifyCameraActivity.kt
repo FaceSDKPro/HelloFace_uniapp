@@ -28,6 +28,7 @@ import androidx.camera.view.PreviewView
 import androidx.core.content.ContextCompat
 import androidx.core.os.ConfigurationCompat
 import com.hiface.sdk.HiFaceSdk
+import com.hiface.sdk.capture.FaceCaptureConfig
 import com.hiface.sdk.capture.FaceCaptureListener
 import com.hiface.sdk.capture.FaceCaptureResult
 import com.hiface.sdk.common.FaceRequest
@@ -156,7 +157,7 @@ class HelloFaceVerifyCameraActivity : ComponentActivity() {
             val instance = HiFaceSdk.builder(this).lifecycleOwner(this).build()
             sdk = instance
             if (current.method == "enrollFace") {
-                request = instance.capture().startCameraCapture(object : FaceCaptureListener {
+                request = instance.capture().startCameraCapture(FaceCaptureConfig.enrollment(), object : FaceCaptureListener {
                     override fun onProgress(progress: FaceFlowProgress) { if (active() && generation == attempt) update(progress) }
                     override fun onError(error: HiFaceError) { if (active() && generation == attempt) fail(error.code.name, error.message) }
                     override fun onResult(result: FaceCaptureResult) { if (active() && generation == attempt) confirmCapture(result) }
@@ -166,6 +167,7 @@ class HelloFaceVerifyCameraActivity : ComponentActivity() {
                 val array = p.getJSONArray("actions")
                 val actions = (0 until array.length()).map { action(array.getString(it)) }
                 val silentLiveness = p.optBoolean("silentLiveness", true)
+                val rgbLivenessThreshold = p.optDouble("rgbLivenessThreshold", 0.88).toFloat()
                 val listener = object : FaceFlowListener {
                     override fun onProgress(progress: FaceFlowProgress) { if (active() && generation == attempt) update(progress) }
                     override fun onError(error: HiFaceError) { if (active() && generation == attempt) fail(error.code.name, error.message) }
@@ -183,12 +185,14 @@ class HelloFaceVerifyCameraActivity : ComponentActivity() {
                 request = if (current.method == "detectLiveness") {
                     // 独立活体不构造虚假基准；SDK 的该流程始终包含静默活体。
                     val config = FaceLivenessConfig.builder().actions(actions)
+                        .rgbLivenessThreshold(rgbLivenessThreshold)
                         .actionTimeoutMillis(p.getLong("actionTimeoutMs"))
                         .faceAcquisitionTimeoutMillis(p.getLong("faceTimeoutMs")).allowMultipleFaces(false).build()
                     instance.liveness().startCameraLiveness(config, listener)
                 } else {
                     val config = FaceVerificationConfig.builder().referenceFeature(current.reference ?: "")
-                        .threshold(p.getDouble("threshold").toFloat()).enableSilentLiveness(silentLiveness)
+                        .threshold(p.optDouble("threshold", 0.80).toFloat())
+                        .enableSilentLiveness(silentLiveness).rgbLivenessThreshold(rgbLivenessThreshold)
                         .actions(actions).actionTimeoutMillis(p.getLong("actionTimeoutMs"))
                         .faceAcquisitionTimeoutMillis(p.getLong("faceTimeoutMs")).allowMultipleFaces(false).build()
                     instance.verification().startCameraVerification(config, listener)
@@ -282,7 +286,7 @@ class HelloFaceVerifyCameraActivity : ComponentActivity() {
     private fun confirm() {
         val result = captured ?: return
         if (!active() || current.committing) return
-        val feature = result.feature
+        val feature = result.feature ?: return fail("SDK_ERROR", "Enrollment returned no feature")
         current.committing = true; screen.showSaving()
         HelloFaceVerifyNative.worker.execute {
             try {

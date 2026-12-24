@@ -94,8 +94,10 @@ export type VerifyFaceOptions = {
   referenceFeature?: string,
   /** 必须来自同版本 getFaceFeature/enrollFace 的结果，不要猜测或省略。 */
   featureSpaceID?: string,
-  /** 默认 0.80，范围 0..1；调低会放宽比对要求。 */
+  /** 1:1 身份相似度阈值，默认 0.80，范围 0..1（含边界）。 */
   threshold?: number,
+  /** RGB 静默活体阈值，默认 0.88，范围 0.80..0.99（含边界）。仅在 silentLiveness 开启时生效。 */
+  rgbLivenessThreshold?: number,
   /** 默认 true。false 仅关闭静默活体，不会清除 actions。 */
   silentLiveness?: boolean,
   /** 默认 []。启用动作直接传 ['blink', 'nodHead']；不会自动关闭静默活体。 */
@@ -116,6 +118,8 @@ export type VerifyFaceOptions = {
  * SDK 始终执行静默活体；actions 非空时追加动作挑战。结果必须检查 passed。
  */
 export type DetectLivenessOptions = {
+  /** RGB 静默活体阈值，默认 0.88，范围 0.80..0.99（含边界）。 */
+  rgbLivenessThreshold?: number,
   /** 默认 []，仅静默；可传 ['blink', 'nodHead'] 叠加动作，最多 4 步。 */
   actions?: FaceAction[],
   /** 默认 3000；每步动作超时，2000..30000 整数毫秒。 */

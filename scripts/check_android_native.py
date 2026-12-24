@@ -117,6 +117,8 @@ def main():
         temp = Path(temp)
         assets = temp / 'assets'; assets.mkdir()
         (assets / 'fixture.json').write_text(json.dumps(fixture))
+        if args.feature_file:
+            shutil.copyfile(ROOT / 'static/demo-face.png', assets / 'demo-face.png')
         namespace = 'http://schemas.android.com/apk/res/android'
         ET.register_namespace('android', namespace)
         def attr(key): return '{' + namespace + '}' + key
@@ -129,9 +131,15 @@ def main():
         classes = temp / 'classes'; classes.mkdir()
         dex = temp / 'dex'; dex.mkdir()
         print('Building native checks; no test features will be printed.', flush=True)
-        run([javac, '-source', '8', '-target', '8', '-cp', android, '-d', classes,
+        # Compile against the locked SDK. Only the host supplies its implementation on device.
+        lock = json.loads((ROOT / 'sdk-artifacts.json').read_text())
+        aar = next(item for item in lock['artifacts'] if item['platform'] == 'android')
+        sdk_jar = temp / 'hiface.jar'
+        with zipfile.ZipFile(ROOT / 'uni_modules/HelloFace-Verify/utssdk' / aar['destination']) as archive:
+            sdk_jar.write_bytes(archive.read('classes.jar'))
+        run([javac, '-source', '8', '-target', '8', '-cp', os.pathsep.join(map(str, [android, sdk_jar])), '-d', classes,
              ROOT / 'tests/android/NativeSdkSmoke.java'], env)
-        run([tools / ('d8' + script_suffix), '--min-api', '23', '--lib', android, '--output', dex,
+        run([tools / ('d8' + script_suffix), '--min-api', '23', '--lib', android, '--classpath', sdk_jar, '--output', dex,
              *classes.rglob('*.class')], env)
         unsigned = temp / 'unsigned.apk'; signed = temp / 'native-check.apk'
         run([tools / ('aapt' + suffix), 'package', '-f', '-M', temp / 'AndroidManifest.xml',

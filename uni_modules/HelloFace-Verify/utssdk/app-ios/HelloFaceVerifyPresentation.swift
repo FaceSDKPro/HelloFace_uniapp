@@ -64,7 +64,7 @@ enum HelloFaceVerifyPresentation {
     static let disabledAlpha: CGFloat = 0.55
     static let dialogScrimAlpha: CGFloat = 0.62
 
-    static func isWarning(stage: String) -> Bool { ["MULTIPLE_FACES", "FACE_TOO_SMALL", "FACE_NOT_FRONTAL"].contains(stage) }
+    static func isWarning(stage: String) -> Bool { ["MULTIPLE_FACES", "FACE_TOO_SMALL", "FACE_TOO_LARGE", "FACE_TOO_BLURRY", "FACE_NOT_FRONTAL"].contains(stage) }
 }
 
 struct HelloFaceVerifyStrings {
@@ -119,12 +119,14 @@ struct HelloFaceVerifyStrings {
         switch stage {
         case "MULTIPLE_FACES": return localized("请保持画面中只有一人", "One person in view", "Satu orang saja di kamera")
         case "FACE_TOO_SMALL": return localized("请靠近一些", "Move a little closer", "Mendekat sedikit")
+        case "FACE_TOO_LARGE": return localized("请后退一些", "Move back a little", "Mundur sedikit")
+        case "FACE_TOO_BLURRY": return localized("人脸模糊，请保持稳定", "Blurry face, hold still", "Wajah buram, jangan bergerak")
         default: return liveTitle
         }
     }
     func speechGuidance(stage: String, action: String?) -> String? {
         if stage == "PERFORM_ACTION" { guard let action, ["blink", "openMouth", "shakeHead", "nodHead"].contains(action) else { return nil } }
-        else if !["WAITING_FOR_FACE", "MULTIPLE_FACES", "FACE_TOO_SMALL", "FACE_NOT_FRONTAL", "FACE_FORWARD", "HOLD_STILL"].contains(stage) { return nil }
+        else if !["WAITING_FOR_FACE", "MULTIPLE_FACES", "FACE_TOO_SMALL", "FACE_TOO_LARGE", "FACE_NOT_FRONTAL", "FACE_FORWARD", "HOLD_STILL"].contains(stage) { return nil }
         return guidance(stage: stage, action: action)
     }
     func phase(stage: String, step: Int, count: Int) -> String {

@@ -5,7 +5,7 @@ import { image } from '@kit.ImageKit';
 import { systemDateTime } from '@kit.BasicServicesKit';
 import { i18n } from '@kit.LocalizationKit';
 import { ComponentContent, window, display, promptAction, ImmersiveMode } from '@kit.ArkUI';
-import { HiFaceSdk, FaceRequest, FaceFlowListener, FaceFlowProgress, FaceFlowResult,
+import { HiFaceSdk, FaceRequest, FaceCaptureConfig, FaceFlowListener, FaceFlowProgress, FaceFlowResult,
   FaceFlowStage, FaceFlowOutcome, FaceAction, HiFaceError, HiFaceErrorCode,
   FaceVerificationConfig, FaceLivenessConfig, Yuv420Frame, YuvPlane, YuvColorRange, YuvColorMatrix } from 'hiface';
 import { BridgeError, FaceParams, NativeData, envelope, errorEnvelope, unwrap } from './BridgeTypes';
@@ -420,7 +420,7 @@ export class CameraFlow {
       }
     };
     if (this.method === 'enrollFace') {
-      this.request = unwrap(await this.sdk.capture().startCameraCapture(listener));
+      this.request = unwrap(await this.sdk.capture().startCameraCapture(FaceCaptureConfig.enrollment(), listener));
     } else {
       const actions: FaceAction[] = (this.params.actions ?? []).map((value: string): FaceAction => {
         if (value === 'blink') return FaceAction.BLINK;
@@ -428,14 +428,16 @@ export class CameraFlow {
         if (value === 'shakeHead') return FaceAction.SHAKE_HEAD;
         return FaceAction.NOD_HEAD;
       });
+      const rgbLivenessThreshold = this.params.rgbLivenessThreshold ?? 0.88;
+      // SDK 构造参数依次为 allowMultipleFaces、recordVideo、rgbLivenessThreshold。
       if (this.method === 'detectLiveness') {
         const config = new FaceLivenessConfig(actions, this.params.actionTimeoutMs ?? 3000,
-          this.params.faceTimeoutMs ?? 15000, false);
+          this.params.faceTimeoutMs ?? 15000, false, false, rgbLivenessThreshold);
         this.request = unwrap(await this.sdk.liveness().startCameraLiveness(config, listener));
       } else {
         const config = new FaceVerificationConfig(this.reference ?? '', this.params.threshold ?? 0.80,
           this.params.silentLiveness ?? true, actions, this.params.actionTimeoutMs ?? 3000,
-          this.params.faceTimeoutMs ?? 15000, false);
+          this.params.faceTimeoutMs ?? 15000, false, false, rgbLivenessThreshold);
         this.request = unwrap(await this.sdk.verification().startCameraVerification(config, listener));
       }
     }
