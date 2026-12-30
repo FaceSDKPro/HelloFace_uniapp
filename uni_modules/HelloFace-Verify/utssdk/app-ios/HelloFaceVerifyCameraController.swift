@@ -13,6 +13,7 @@ final class HelloFaceVerifyCameraController: UIViewController {
     private var pipeline: HelloFaceVerifyCameraPipeline?
     private var request: FaceRequest?
     private lazy var screen = HelloFaceVerifyCameraView(strings: strings, enrollment: method == "enrollFace", liveness: method == "detectLiveness",
+        hasActions: method != "enrollFace" && (params["actions"] as? [String])?.isEmpty == false,
         actionTimeoutMs: (params["actionTimeoutMs"] as? NSNumber)?.int64Value ?? 3000)
     private var captured: FaceFlowResult?
     private var lifecycle = HelloFaceVerifyCameraLifecycle()

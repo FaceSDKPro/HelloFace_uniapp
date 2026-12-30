@@ -98,17 +98,28 @@ struct FaceCameraDialog {
     const width = ui.vp2px(UI.backIconWidth); const height = ui.vp2px(UI.backIconHeight);
     return `M ${edge + width} ${edge} L ${edge} ${edge + height / 2} L ${edge + width} ${edge + height}`;
   }
-  private titleY(): number {
-    return this.safeTop + UI.headerInset + (this.viewportHeight - this.safeTop - this.safeBottom < UI.compactHeight ? UI.compactTitleOffset : UI.titleOffset);
+  private headerBottom(): number { return this.safeTop + UI.headerInset + UI.backSize; }
+  private targetDiameter(): number { return (this.viewportWidth - this.safeLeft - this.safeRight) * UI.circleRatio; }
+  private phaseSpace(): number { return UI.phaseHeight + UI.phaseOffset; }
+  private availableHeight(): number {
+    // 各模式共用圆框尺寸，动作模式从进入起保留倒计时行。
+    const footer = UI.phaseOffset + this.phaseSpace() + UI.tipsHeight + UI.liveBottomInset;
+    return this.viewportHeight - this.safeBottom - this.headerBottom() - UI.titleHeight - UI.liveRingGap - footer;
   }
-  private circleY(): number { return this.titleY() + UI.circleOffset - UI.circleExpansion; }
+  private titleGap(): number {
+    const gap = (this.availableHeight() - this.targetDiameter()) * UI.liveTitleGapRatio;
+    return Math.min(UI.liveTitleMaxGap, Math.max(UI.liveMinGap, gap));
+  }
+  private titleY(): number { return this.headerBottom() + this.titleGap(); }
+  private circleY(): number { return this.titleY() + UI.titleHeight + UI.liveRingGap; }
   private diameter(): number {
-    return Math.max(UI.minCircle, Math.min(this.contentWidth(), (this.viewportWidth - this.safeLeft - this.safeRight) * UI.circleRatio,
-      this.viewportHeight - this.safeBottom - UI.liveReserve - (this.titleY() + UI.circleOffset))) + UI.circleExpansion * 2;
+    return Math.max(UI.minCircle, Math.min(this.targetDiameter(), this.availableHeight() - this.titleGap()));
   }
   private phaseY(): number { return this.circleY() + this.diameter() + UI.phaseOffset; }
-  private previewWidth(): number { return Math.min(this.viewportWidth, this.viewportHeight * this.previewRatio); }
+  private tipsY(): number { return this.phaseY() + (this.flow?.hasActions() === true ? this.phaseSpace() : 0); }
+  private previewWidth(): number { return this.diameter() * Math.max(1, this.previewRatio); }
   private previewHeight(): number { return this.previewWidth() / this.previewRatio; }
+  private previewY(): number { return this.circleY() + (this.diameter() - this.previewHeight()) / 2; }
   private updateCaptureProgress(stage: string): void {
     if (this.flow?.isEnrollment() !== true || stage !== 'HOLD_STILL') {
       this.resetCaptureProgress(); return;
@@ -250,7 +261,7 @@ struct FaceCameraDialog {
     Stack({ alignContent: Alignment.TopStart }) {
       XComponent({ id: 'hellofaceverify-camera', type: XComponentType.SURFACE, controller: this.controller })
         .width(this.previewWidth()).height(this.previewHeight())
-        .position({ x: (this.viewportWidth - this.previewWidth()) / 2, y: (this.viewportHeight - this.previewHeight()) / 2 })
+        .position({ x: this.centerX() - this.previewWidth() / 2, y: this.previewY() })
         .renderFit(RenderFit.RESIZE_CONTAIN)
         .onLoad((): void => {
           this.controller.setXComponentSurfaceRotation({ lock: true });
@@ -288,7 +299,7 @@ struct FaceCameraDialog {
           Divider().vertical(true).height(UI.dividerHeight).color(UI.colorDivider)
           Text(this.strings.tipClear).fontSize(UI.fontTip).fontColor(CAMERA_INK).textAlign(TextAlign.Center).layoutWeight(1)
         }.backgroundColor(Color.White).borderRadius(UI.tipsRadius).width(this.contentWidth()).height(UI.tipsHeight)
-          .position({ x: this.contentLeft(), y: this.phaseY() + UI.tipsOffset })
+          .position({ x: this.contentLeft(), y: this.tipsY() })
       }
       if (this.captured) { this.ConfirmationDialog() }
     }.width('100%').height('100%').backgroundColor(CAMERA_BACKGROUND)
@@ -389,6 +400,7 @@ export class CameraFlow {
   }
   isEnrollment(): boolean { return this.method === 'enrollFace'; }
   isLiveness(): boolean { return this.method === 'detectLiveness'; }
+  hasActions(): boolean { return !this.isEnrollment() && (this.params.actions?.length ?? 0) > 0; }
   isFrontCamera(): boolean { return this.params.camera !== 'back'; }
   private async prepareScreen(): Promise<void> {
     try { await this.mainWindow.setWindowKeepScreenOn(true); this.changedKeepScreenOn = true; } catch (_) {}

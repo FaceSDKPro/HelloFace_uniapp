@@ -31,6 +31,46 @@ function loadProgress(enrollment = true, timeoutMs = 3000) {
     tick(at) { now = at; for (const tick of [...timers.values()]) tick() } }
 }
 
+test('Harmony camera keeps tips fixed when action text appears and disappears, with no empty row in silent mode', () => {
+  const spec = require('../uni_modules/HelloFace-Verify/native-ui.json')
+  const source = fs.readFileSync(path.resolve(__dirname, '../uni_modules/HelloFace-Verify/utssdk/app-harmony/HelloFaceVerifyCamera.ets'), 'utf8')
+  const methods = source.slice(source.indexOf('  private contentLeft('), source.indexOf('  private updateCaptureProgress('))
+  const modes = source.slice(source.indexOf('  isEnrollment():'), source.indexOf('  isFrontCamera():'))
+  const compiled = ts.transpileModule('exports.Flow = class {' + modes + '}; exports.Overlay = class {' + methods + '}', {
+    compilerOptions: { target: ts.ScriptTarget.ES2020, module: ts.ModuleKind.CommonJS }
+  }).outputText
+  const exports = {}
+  vm.runInNewContext(compiled, { exports, UI: { ...spec.metrics, ...spec.values } })
+  const view = new exports.Overlay()
+  view.flow = new exports.Flow()
+  const close = (actual, expected) => assert.ok(Math.abs(actual - expected) < 0.01, `${actual} != ${expected}`)
+  for (const [width, height, top, bottom] of [[360, 640, 24, 36], [375, 812, 44, 34], [430, 932, 59, 34], [412, 510, 30, 20]]) {
+    Object.assign(view, { viewportWidth: width, viewportHeight: height, safeLeft: 0, safeRight: 0, safeTop: top, safeBottom: bottom, phase: '' })
+    const d = view.diameter(), y = view.circleY()
+    if (height >= 640) close(d, width * 0.84)
+    assert.ok(y + d / 2 < height / 2)
+    assert.ok(view.titleY() >= top + 68 && view.titleY() <= top + 80)
+    Object.assign(view.flow, { method: 'enrollFace', params: {} })
+    close(view.tipsY(), y + d + 16)
+    for (const ratio of [3 / 4, 16 / 9, 1]) {
+      view.previewRatio = ratio
+      close(Math.min(view.previewWidth(), view.previewHeight()), d)
+      close(view.previewY() + view.previewHeight() / 2, y + d / 2)
+    }
+    for (const method of ['detectLiveness', 'verifyFace']) {
+      Object.assign(view.flow, { method, params: { actions: [] } })
+      close(view.tipsY(), y + d + 16)
+      view.flow.params.actions = ['blink', 'nodHead']
+      for (const phase of ['', '动作验证 · 1/2', '', '动作验证 · 2/2', '']) {
+        view.phase = phase
+        close(view.phaseY(), y + d + 16)
+        close(view.tipsY(), y + d + 58)
+      }
+    }
+    assert.ok(view.tipsY() + 48 <= height - bottom - 24)
+  }
+})
+
 test('Harmony capture ring: one 700ms hold animates, repeated progress does not restart or confirm capture', () => {
   const { overlay, timers, tick } = loadProgress()
   overlay.updateCaptureProgress('WAITING_FOR_FACE')

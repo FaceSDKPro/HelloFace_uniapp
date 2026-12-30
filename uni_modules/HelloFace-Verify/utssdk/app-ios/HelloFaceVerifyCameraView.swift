@@ -13,6 +13,7 @@ final class HelloFaceVerifyCameraView: UIView {
     private let green = UI.colorGreen
     private let enrollment: Bool
     private let liveness: Bool
+    private let hasActions: Bool
     let preview = AVCaptureVideoPreviewLayer()
     private let cutoutMask = CAShapeLayer()
     private let ring = CAShapeLayer()
@@ -44,8 +45,9 @@ final class HelloFaceVerifyCameraView: UIView {
     var onRetake: (() -> Void)?
     var onConfirm: (() -> Void)?
 
-    init(strings: HelloFaceVerifyStrings, enrollment: Bool, liveness: Bool = false, actionTimeoutMs: Int64 = 3000) {
+    init(strings: HelloFaceVerifyStrings, enrollment: Bool, liveness: Bool = false, hasActions: Bool, actionTimeoutMs: Int64 = 3000) {
         self.strings = strings
+        self.hasActions = hasActions
         self.enrollment = enrollment; self.liveness = liveness; self.actionTimeoutMs = actionTimeoutMs
         super.init(frame: .zero)
         backgroundColor = Self.background
@@ -258,14 +260,19 @@ final class HelloFaceVerifyCameraView: UIView {
         CATransaction.commit()
         let headingLeft = safe.left + UI.backInset + UI.backSize + UI.headingGap
         heading.frame = CGRect(x: headingLeft, y: headerY, width: max(0, right - headingLeft), height: UI.backSize)
-        let titleY = headerY + (h - safe.top - safe.bottom < UI.compactHeight ? UI.compactTitleOffset : UI.titleOffset)
+        let headerBottom = headerY + UI.backSize
+        let titleToCircle = UI.titleHeight + UI.liveRingGap
+        let target = (w - safe.left - safe.right) * UI.circleRatio
+        // 各模式共用圆框尺寸，动作模式从进入起保留倒计时行。
+        let phaseSpace = UI.phaseHeight + UI.phaseOffset
+        let footer = UI.phaseOffset + phaseSpace + UI.tipsHeight + UI.liveBottomInset
+        let available = h - safe.bottom - headerBottom - titleToCircle - footer
+        let titleGap = min(UI.liveTitleMaxGap, max(UI.liveMinGap, (available - target) * UI.liveTitleGapRatio))
+        let titleY = headerBottom + titleGap
         title.frame = CGRect(x: left, y: titleY, width: width, height: UI.titleHeight)
-        let circleTop = titleY + UI.circleOffset
-        let diameter = max(UI.minCircle, min(width, (w - safe.left - safe.right) * UI.circleRatio,
-                                    h - safe.bottom - UI.liveReserve - circleTop))
-        // 与原灰色外圈重合；开孔、状态圈及进度弧共享扩大后的路径。
+        let circleTop = titleY + titleToCircle
+        let diameter = max(UI.minCircle, min(target, available - titleGap))
         let circle = CGRect(x: center - diameter / 2, y: circleTop, width: diameter, height: diameter)
-            .insetBy(dx: -UI.circleExpansion, dy: -UI.circleExpansion)
         let cutout = UIBezierPath(rect: bounds); cutout.append(UIBezierPath(ovalIn: circle))
         CATransaction.begin(); CATransaction.setDisableActions(true)
         // 以圆心对齐相机画面，等比填满开孔，避免全屏适配时的上下留白。
@@ -278,7 +285,7 @@ final class HelloFaceVerifyCameraView: UIView {
         CATransaction.commit()
         let phaseY = circle.maxY + UI.phaseOffset, phaseWidth = min(width, UI.phaseWidth)
         phase.frame = CGRect(x: center - phaseWidth / 2, y: phaseY, width: phaseWidth, height: UI.phaseHeight)
-        tips.frame = CGRect(x: left, y: phaseY + UI.tipsOffset, width: width, height: UI.tipsHeight)
+        tips.frame = CGRect(x: left, y: phaseY + (hasActions ? phaseSpace : 0), width: width, height: UI.tipsHeight)
         layoutConfirmation()
     }
 

@@ -31,14 +31,43 @@ import android.widget.ScrollView
 import android.widget.TextView
 import androidx.camera.view.PreviewView
 import kotlin.math.min
+import kotlin.math.roundToInt
+
+/** 安全区域内从上往下排。短屏先收紧间距，只有空间仍不足时才缩小圆框。 */
+internal class HelloFaceVerifyCameraLayout(width: Int, height: Int, density: Float, hasActions: Boolean) {
+    val titleTop: Int
+    val circleTop: Int
+    val diameter: Int
+    val phaseTop: Int
+    val tipsTop: Int
+
+    init {
+        fun dp(value: Int) = (value * density).roundToInt()
+        val headerBottom = dp(UI.headerInset) + dp(UI.backSize)
+        val titleToCircle = dp(UI.titleHeight) + dp(UI.liveRingGap)
+        val target = (width * UI.circleRatio).roundToInt()
+        // 各模式共用圆框尺寸，动作模式从进入起保留倒计时行。
+        val phaseSpace = dp(UI.phaseHeight) + dp(UI.phaseOffset)
+        val footer = dp(UI.phaseOffset) + phaseSpace + dp(UI.tipsHeight) + dp(UI.liveBottomInset)
+        val available = height - headerBottom - titleToCircle - footer
+        // 多余空间主要留在底部，标题上方的间距设上限。
+        val titleGap = ((available - target) * UI.liveTitleGapRatio).roundToInt()
+            .coerceIn(dp(UI.liveMinGap), dp(UI.liveTitleMaxGap))
+        titleTop = headerBottom + titleGap
+        circleTop = titleTop + titleToCircle
+        diameter = min(target, available - titleGap).coerceAtLeast(dp(UI.minCircle))
+        phaseTop = circleTop + diameter + dp(UI.phaseOffset)
+        tipsTop = if (hasActions) phaseTop + phaseSpace else phaseTop
+    }
+}
 
 /** Presentation only: the circular opening never crops frames submitted to the SDK. */
 internal class HelloFaceVerifyCameraView(context: Context, private val strings: HelloFaceVerifyStrings, private val enrollment: Boolean,
     private val onCancel: () -> Unit, private val onRetake: () -> Unit, private val onConfirm: () -> Unit,
-    private val liveness: Boolean = false, private val actionTimeoutMs: Long = 3000) : FrameLayout(context) {
+    private val liveness: Boolean = false, private val hasActions: Boolean, private val actionTimeoutMs: Long = 3000) : FrameLayout(context) {
     val preview = PreviewView(context).apply {
         implementationMode = PreviewView.ImplementationMode.COMPATIBLE
-        scaleType = PreviewView.ScaleType.FIT_CENTER
+        scaleType = PreviewView.ScaleType.FILL_CENTER
         setBackgroundColor(BACKGROUND)
     }
     private val mask = CameraMask(context)
@@ -252,29 +281,21 @@ internal class HelloFaceVerifyCameraView(context: Context, private val strings: 
 
     override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
         val w = right - left; val h = bottom - top
-        preview.layout(0, 0, w, h); mask.layout(0, 0, w, h)
+        mask.layout(0, 0, w, h)
         val contentLeft = safeLeft + dp(UI.sideInset); val contentRight = w - safeRight - dp(UI.sideInset)
         val width = contentRight - contentLeft; val center = (contentLeft + contentRight) / 2
         val headerY = safeTop + dp(UI.headerInset)
         place(back, safeLeft + dp(UI.backInset), headerY, dp(UI.backSize), dp(UI.backSize))
         val headingLeft = safeLeft + dp(UI.backInset + UI.backSize + UI.headingGap)
         place(heading, headingLeft, headerY, (contentRight - headingLeft).coerceAtLeast(0), dp(UI.backSize))
-        val compact = h - safeTop - safeBottom < dp(UI.compactHeight)
-        val titleY = headerY + dp(if (compact) UI.compactTitleOffset else UI.titleOffset)
-        place(title, contentLeft, titleY, width, dp(UI.titleHeight))
-        val circleTop = titleY + dp(UI.circleOffset)
-        val footerReserve = dp(UI.liveReserve)
-        val diameter = min(min(width.toFloat(), (w - safeLeft - safeRight) * UI.circleRatio),
-            (h - safeBottom - footerReserve - circleTop).toFloat()).coerceAtLeast(dp(UI.minCircle).toFloat()).toInt()
-        val circleLeft = center - diameter / 2
-        // 扩大到原灰色外圈的位置，预览开孔、状态圈和进度弧共用同一轮廓。
-        val circle = RectF(circleLeft.toFloat(), circleTop.toFloat(), (circleLeft + diameter).toFloat(),
-            (circleTop + diameter).toFloat()).apply { inset(-dp(UI.circleExpansion).toFloat(), -dp(UI.circleExpansion).toFloat()) }
-        mask.setCircle(circle)
-        val phaseY = circle.bottom.toInt() + dp(UI.phaseOffset)
+        val layout = HelloFaceVerifyCameraLayout(w - safeLeft - safeRight, h - safeTop - safeBottom, resources.displayMetrics.density, hasActions)
+        place(title, contentLeft, safeTop + layout.titleTop, width, dp(UI.titleHeight))
+        // 预览与开孔共用边界。移动圆框时画面中心随之移动，不裁剪分析帧。
+        place(preview, center - layout.diameter / 2, safeTop + layout.circleTop, layout.diameter, layout.diameter)
+        mask.setCircle(RectF(preview.left.toFloat(), preview.top.toFloat(), preview.right.toFloat(), preview.bottom.toFloat()))
         val phaseWidth = min(width, dp(UI.phaseWidth))
-        place(phase, center - phaseWidth / 2, phaseY, phaseWidth, dp(UI.phaseHeight))
-        place(tips, contentLeft, phaseY + dp(UI.tipsOffset), width, dp(UI.tipsHeight))
+        place(phase, center - phaseWidth / 2, safeTop + layout.phaseTop, phaseWidth, dp(UI.phaseHeight))
+        place(tips, contentLeft, safeTop + layout.tipsTop, width, dp(UI.tipsHeight))
     }
 
     private fun place(view: View, x: Int, y: Int, w: Int, h: Int) {

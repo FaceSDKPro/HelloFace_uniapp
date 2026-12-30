@@ -17,20 +17,18 @@ enum HelloFaceVerifyPresentation {
     static let headerInset: CGFloat = 8
     static let backInset: CGFloat = 12
     static let backSize: CGFloat = 48
-    static let compactHeight: CGFloat = 600
-    static let compactTitleOffset: CGFloat = 111
-    static let titleOffset: CGFloat = 126
+    static let liveMinGap: CGFloat = 12
+    static let liveTitleMaxGap: CGFloat = 24
+    static let liveBottomInset: CGFloat = 24
     static let titleHeight: CGFloat = 34
     static let detailHeight: CGFloat = 34
-    static let circleOffset: CGFloat = 48
+    static let liveRingGap: CGFloat = 7
     static let minCircle: CGFloat = 100
-    static let liveReserve: CGFloat = 168
     static let phaseOffset: CGFloat = 16
     static let phaseWidth: CGFloat = 176
     static let phaseHeight: CGFloat = 26
     static let buttonGap: CGFloat = 12
     static let buttonHeight: CGFloat = 50
-    static let tipsOffset: CGFloat = 73
     static let tipsHeight: CGFloat = 48
     static let tipsRadius: CGFloat = 18
     static let buttonRadius: CGFloat = 14
@@ -47,7 +45,6 @@ enum HelloFaceVerifyPresentation {
     static let dialogGap: CGFloat = 16
     static let dialogHeadingHeight: CGFloat = 32
     static let dialogCloseSize: CGFloat = 32
-    static let circleExpansion: CGFloat = 7
     static let headingGap: CGFloat = 4
     static let backIconWidth: CGFloat = 8
     static let backIconHeight: CGFloat = 16
@@ -60,7 +57,8 @@ enum HelloFaceVerifyPresentation {
     static let fontButton: CGFloat = 15
     static let fontDialogHeading: CGFloat = 18
     static let fontDialogClose: CGFloat = 24
-    static let circleRatio: CGFloat = 0.8
+    static let circleRatio: CGFloat = 0.84
+    static let liveTitleGapRatio: CGFloat = 0.25
     static let disabledAlpha: CGFloat = 0.55
     static let dialogScrimAlpha: CGFloat = 0.62
 

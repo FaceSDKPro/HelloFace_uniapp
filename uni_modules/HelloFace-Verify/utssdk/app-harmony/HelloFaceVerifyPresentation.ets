@@ -15,20 +15,18 @@ export class HelloFaceVerifyPresentation {
     static readonly headerInset: number = 8;
     static readonly backInset: number = 12;
     static readonly backSize: number = 48;
-    static readonly compactHeight: number = 600;
-    static readonly compactTitleOffset: number = 111;
-    static readonly titleOffset: number = 126;
+    static readonly liveMinGap: number = 12;
+    static readonly liveTitleMaxGap: number = 24;
+    static readonly liveBottomInset: number = 24;
     static readonly titleHeight: number = 34;
     static readonly detailHeight: number = 34;
-    static readonly circleOffset: number = 48;
+    static readonly liveRingGap: number = 7;
     static readonly minCircle: number = 100;
-    static readonly liveReserve: number = 168;
     static readonly phaseOffset: number = 16;
     static readonly phaseWidth: number = 176;
     static readonly phaseHeight: number = 26;
     static readonly buttonGap: number = 12;
     static readonly buttonHeight: number = 50;
-    static readonly tipsOffset: number = 73;
     static readonly tipsHeight: number = 48;
     static readonly tipsRadius: number = 18;
     static readonly buttonRadius: number = 14;
@@ -45,7 +43,6 @@ export class HelloFaceVerifyPresentation {
     static readonly dialogGap: number = 16;
     static readonly dialogHeadingHeight: number = 32;
     static readonly dialogCloseSize: number = 32;
-    static readonly circleExpansion: number = 7;
     static readonly headingGap: number = 4;
     static readonly backIconWidth: number = 8;
     static readonly backIconHeight: number = 16;
@@ -58,7 +55,8 @@ export class HelloFaceVerifyPresentation {
     static readonly fontButton: number = 15;
     static readonly fontDialogHeading: number = 18;
     static readonly fontDialogClose: number = 24;
-    static readonly circleRatio: number = 0.8;
+    static readonly circleRatio: number = 0.84;
+    static readonly liveTitleGapRatio: number = 0.25;
     static readonly disabledAlpha: number = 0.55;
     static readonly dialogScrimAlpha: number = 0.62;
 

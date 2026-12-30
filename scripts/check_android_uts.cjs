@@ -79,10 +79,12 @@ async function main() {
   const boundary = fs.mkdtempSync(path.join(os.tmpdir(), 'helloface-reference-check-'))
   try {
     const classpath = [boundary, ...runtimeClasspath].join(path.delimiter)
-    execFileSync(executable('javac'), ['-d', boundary, path.join(root, 'tests/android/ReferenceKeyChecks.java'),
+    execFileSync(executable('javac'), ['-cp', jar, '-d', boundary, path.join(root, 'tests/android/CameraLayoutChecks.java'),
+      path.join(root, 'tests/android/ReferenceKeyChecks.java'),
       path.join(root, 'tests/android/boundary/android/util/Base64.java'),
       path.join(root, 'tests/android/SpeechVoiceChecks.java'),
       path.join(root, 'tests/android/boundary/android/speech/tts/Voice.java')], { stdio: 'inherit' })
+    execFileSync(executable('java'), ['-cp', classpath, 'CameraLayoutChecks'], { stdio: 'inherit' })
     execFileSync(executable('java'), ['-cp', classpath, 'ReferenceKeyChecks'], { stdio: 'inherit' })
     execFileSync(executable('java'), ['-cp', classpath, 'SpeechVoiceChecks'], { stdio: 'inherit' })
   } finally { fs.rmSync(boundary, { recursive: true, force: true }) }

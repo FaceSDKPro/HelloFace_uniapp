@@ -99,6 +99,7 @@ class HelloFaceVerifyCameraActivity : ComponentActivity() {
         strings = HelloFaceVerifyStrings(systemLocale?.toLanguageTag().orEmpty())
         screen = HelloFaceVerifyCameraView(this, strings, current.method == "enrollFace",
             { fail("CANCELLED", "Face operation cancelled") }, { retake() }, { confirm() }, liveness = current.method == "detectLiveness",
+            hasActions = current.method != "enrollFace" && (current.params.optJSONArray("actions")?.length() ?: 0) > 0,
             actionTimeoutMs = current.params.optLong("actionTimeoutMs", 3000))
         preview = screen.preview
         setContentView(screen)

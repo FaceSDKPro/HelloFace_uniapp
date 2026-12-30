@@ -17,20 +17,18 @@ internal object HelloFaceVerifyPresentation {
     const val headerInset: Int = 8
     const val backInset: Int = 12
     const val backSize: Int = 48
-    const val compactHeight: Int = 600
-    const val compactTitleOffset: Int = 111
-    const val titleOffset: Int = 126
+    const val liveMinGap: Int = 12
+    const val liveTitleMaxGap: Int = 24
+    const val liveBottomInset: Int = 24
     const val titleHeight: Int = 34
     const val detailHeight: Int = 34
-    const val circleOffset: Int = 48
+    const val liveRingGap: Int = 7
     const val minCircle: Int = 100
-    const val liveReserve: Int = 168
     const val phaseOffset: Int = 16
     const val phaseWidth: Int = 176
     const val phaseHeight: Int = 26
     const val buttonGap: Int = 12
     const val buttonHeight: Int = 50
-    const val tipsOffset: Int = 73
     const val tipsHeight: Int = 48
     const val tipsRadius: Int = 18
     const val buttonRadius: Int = 14
@@ -47,7 +45,6 @@ internal object HelloFaceVerifyPresentation {
     const val dialogGap: Int = 16
     const val dialogHeadingHeight: Int = 32
     const val dialogCloseSize: Int = 32
-    const val circleExpansion: Int = 7
     const val headingGap: Int = 4
     const val backIconWidth: Int = 8
     const val backIconHeight: Int = 16
@@ -60,7 +57,8 @@ internal object HelloFaceVerifyPresentation {
     const val fontButton: Float = 15.0f
     const val fontDialogHeading: Float = 18.0f
     const val fontDialogClose: Float = 24.0f
-    const val circleRatio: Float = 0.8f
+    const val circleRatio: Float = 0.84f
+    const val liveTitleGapRatio: Float = 0.25f
     const val disabledAlpha: Float = 0.55f
     const val dialogScrimAlpha: Float = 0.62f
 
