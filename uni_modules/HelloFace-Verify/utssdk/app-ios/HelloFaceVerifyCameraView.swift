@@ -1,3 +1,4 @@
+import AVFoundation
 import UIKit
 
 private typealias UI = HelloFaceVerifyPresentation
@@ -12,6 +13,7 @@ final class HelloFaceVerifyCameraView: UIView {
     private let green = UI.colorGreen
     private let enrollment: Bool
     private let liveness: Bool
+    let preview = AVCaptureVideoPreviewLayer()
     private let cutoutMask = CAShapeLayer()
     private let ring = CAShapeLayer()
     private let progressRing = CAShapeLayer()
@@ -47,6 +49,8 @@ final class HelloFaceVerifyCameraView: UIView {
         self.enrollment = enrollment; self.liveness = liveness; self.actionTimeoutMs = actionTimeoutMs
         super.init(frame: .zero)
         backgroundColor = Self.background
+        preview.videoGravity = .resizeAspectFill
+        layer.addSublayer(preview)
         photo.contentMode = .scaleAspectFit; photo.clipsToBounds = true
         photo.backgroundColor = Self.background
         photo.accessibilityLabel = strings.photoLabel; photo.isAccessibilityElement = true
@@ -264,6 +268,8 @@ final class HelloFaceVerifyCameraView: UIView {
             .insetBy(dx: -UI.circleExpansion, dy: -UI.circleExpansion)
         let cutout = UIBezierPath(rect: bounds); cutout.append(UIBezierPath(ovalIn: circle))
         CATransaction.begin(); CATransaction.setDisableActions(true)
+        // 以圆心对齐相机画面，等比填满开孔，避免全屏适配时的上下留白。
+        preview.frame = circle
         cutoutMask.frame = bounds; cutoutMask.path = cutout.cgPath
         ring.frame = bounds; ring.path = UIBezierPath(ovalIn: circle).cgPath
         progressRing.frame = bounds

@@ -20,11 +20,27 @@ final class HelloFaceVerifyCameraPipeline: NSObject, AVCaptureVideoDataOutputSam
         self.front = front; self.onError = onError
         super.init()
     }
-    func start(_ ready: @escaping @MainActor @Sendable () -> Void) {
+    func prepare(_ ready: @escaping @MainActor @Sendable () -> Void) {
         queue.async { [self] in
             guard !closed, !failed, !configured else { return }
             observeSession()
-            configure(ready)
+            do {
+                try configure()
+                configured = true
+                DispatchQueue.main.async { ready() }
+            } catch { emitError("CAMERA_ERROR", error.localizedDescription) }
+        }
+    }
+    func start(_ orientation: HelloFaceVerifyCameraOrientation) {
+        queue.async { [self] in
+            guard !closed, !failed, configured else { return }
+            // 预览和输出连接都已按同一竖屏方向配置后才接收首帧。
+            guard let connection = output?.connection(with: .video), orientation.configureOutput(connection) else {
+                emitError("CAMERA_ERROR", "Portrait camera frames are unavailable")
+                return
+            }
+            session.startRunning(); accepting = session.isRunning
+            if !accepting { emitError("CAMERA_ERROR", "Camera session did not start") }
         }
     }
     func pause(_ completion: (@MainActor @Sendable () -> Void)? = nil) {
@@ -78,43 +94,26 @@ final class HelloFaceVerifyCameraPipeline: NSObject, AVCaptureVideoDataOutputSam
             self.emitError(code, message)
         }
     }
-    private func configure(_ onReady: @escaping @MainActor @Sendable () -> Void) {
-        do {
-            session.beginConfiguration()
-            var ready = false
-            defer {
-                session.commitConfiguration()
-                // 在当前配置任务内启动，避免排队到已请求的关闭操作之后。
-                if ready {
-                    configured = true
-                    session.startRunning(); accepting = session.isRunning
-                    if accepting { DispatchQueue.main.async { onReady() } }
-                    else { emitError("CAMERA_ERROR", "Camera session did not start") }
-                }
-            }
-            guard let device = AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: front ? .front : .back) else {
-                throw HelloFaceVerifyBridgeError.failure("CAMERA_ERROR", "Requested camera is unavailable")
-            }
-            let input = try AVCaptureDeviceInput(device: device)
-            guard session.canAddInput(input) else { throw HelloFaceVerifyBridgeError.failure("CAMERA_ERROR", "Unable to add camera input") }
-            session.addInput(input)
-            guard let preset = [AVCaptureSession.Preset.vga640x480, .medium].first(where: { session.canSetSessionPreset($0) }) else {
-                throw HelloFaceVerifyBridgeError.failure("CAMERA_ERROR", "No supported camera resolution")
-            }
-            session.sessionPreset = preset
-            let output = AVCaptureVideoDataOutput()
-            self.output = output
-            output.videoSettings = [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange]
-            output.alwaysDiscardsLateVideoFrames = true
-            output.setSampleBufferDelegate(self, queue: queue)
-            guard session.canAddOutput(output) else { throw HelloFaceVerifyBridgeError.failure("CAMERA_ERROR", "Unable to add camera output") }
-            session.addOutput(output)
-            guard let connection = output.connection(with: .video),
-                  HelloFaceVerifyCameraOrientation.configure(connection, mirrored: false) else {
-                throw HelloFaceVerifyBridgeError.failure("CAMERA_ERROR", "Portrait camera frames are unavailable")
-            }
-            ready = true
-        } catch { emitError("CAMERA_ERROR", error.localizedDescription) }
+    private func configure() throws {
+        session.beginConfiguration()
+        defer { session.commitConfiguration() }
+        guard let device = AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: front ? .front : .back) else {
+            throw HelloFaceVerifyBridgeError.failure("CAMERA_ERROR", "Requested camera is unavailable")
+        }
+        let input = try AVCaptureDeviceInput(device: device)
+        guard session.canAddInput(input) else { throw HelloFaceVerifyBridgeError.failure("CAMERA_ERROR", "Unable to add camera input") }
+        session.addInput(input)
+        guard let preset = [AVCaptureSession.Preset.vga640x480, .medium].first(where: { session.canSetSessionPreset($0) }) else {
+            throw HelloFaceVerifyBridgeError.failure("CAMERA_ERROR", "No supported camera resolution")
+        }
+        session.sessionPreset = preset
+        let output = AVCaptureVideoDataOutput()
+        self.output = output
+        output.videoSettings = [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange]
+        output.alwaysDiscardsLateVideoFrames = true
+        output.setSampleBufferDelegate(self, queue: queue)
+        guard session.canAddOutput(output) else { throw HelloFaceVerifyBridgeError.failure("CAMERA_ERROR", "Unable to add camera output") }
+        session.addOutput(output)
     }
     func captureOutput(_ output: AVCaptureOutput, didOutput sampleBuffer: CMSampleBuffer, from connection: AVCaptureConnection) {
         guard accepting, !closed, !failed else { return }
@@ -136,23 +135,5 @@ final class HelloFaceVerifyCameraPipeline: NSObject, AVCaptureVideoDataOutputSam
         guard !closed, !failed else { return }
         accepting = false; failed = true
         DispatchQueue.main.async { [onError] in onError(code, message) }
-    }
-}
-
-/// 预览与识别帧都使用竖屏方向；只对预览做前置镜像，SDK 接收原始帧及镜像标记。
-enum HelloFaceVerifyCameraOrientation {
-    static func configure(_ connection: AVCaptureConnection, mirrored: Bool) -> Bool {
-        if #available(iOS 17.0, *) {
-            guard connection.isVideoRotationAngleSupported(90) else { return false }
-            connection.videoRotationAngle = 90
-        } else {
-            guard connection.isVideoOrientationSupported else { return false }
-            connection.videoOrientation = .portrait
-        }
-        if connection.isVideoMirroringSupported {
-            connection.automaticallyAdjustsVideoMirroring = false
-            connection.isVideoMirrored = mirrored
-        }
-        return true
     }
 }

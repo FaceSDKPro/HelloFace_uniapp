@@ -11,7 +11,6 @@ final class HelloFaceVerifyCameraController: UIViewController {
     private let strings: HelloFaceVerifyStrings
     private var speech: HelloFaceVerifySpeech?
     private var pipeline: HelloFaceVerifyCameraPipeline?
-    private var preview: AVCaptureVideoPreviewLayer?
     private var request: FaceRequest?
     private lazy var screen = HelloFaceVerifyCameraView(strings: strings, enrollment: method == "enrollFace", liveness: method == "detectLiveness",
         actionTimeoutMs: (params["actionTimeoutMs"] as? NSNumber)?.int64Value ?? 3000)
@@ -71,6 +70,8 @@ final class HelloFaceVerifyCameraController: UIViewController {
                     }
                 }
         ]
+    }
+    private func requestCamera() {
         switch AVCaptureDevice.authorizationStatus(for: .video) {
         case .authorized: begin()
         case .notDetermined:
@@ -95,11 +96,8 @@ final class HelloFaceVerifyCameraController: UIViewController {
             previousIdleTimer = UIApplication.shared.isIdleTimerDisabled
             UIApplication.shared.isIdleTimerDisabled = true
         }
-    }
-
-    override func viewDidLayoutSubviews() {
-        super.viewDidLayoutSubviews()
-        preview?.frame = view.bounds
+        // 方向协调器需要已挂到窗口的竖屏预览层。
+        if !ended && pipeline == nil { requestCamera() }
     }
     override func viewDidDisappear(_ animated: Bool) {
         super.viewDidDisappear(animated)
@@ -137,15 +135,14 @@ final class HelloFaceVerifyCameraController: UIViewController {
         self.pipeline = pipeline
         do {
             try startRequest()
-            let layer = AVCaptureVideoPreviewLayer(session: pipeline.session)
-            layer.videoGravity = .resizeAspect; layer.frame = view.bounds
-            layer.backgroundColor = HelloFaceVerifyCameraView.background.cgColor
-            view.layer.insertSublayer(layer, at: 0); preview = layer
-            pipeline.start { [weak self] in
-                guard let self = self, !self.ended, let connection = self.preview?.connection else { return }
-                if !HelloFaceVerifyCameraOrientation.configure(connection, mirrored: self.isFront) {
+            screen.preview.session = pipeline.session
+            pipeline.prepare { [weak self] in
+                guard let self = self, !self.ended else { return }
+                guard let orientation = HelloFaceVerifyCameraOrientation.configurePreview(self.screen.preview, mirrored: self.isFront) else {
                     self.fail("CAMERA_ERROR", "Portrait camera preview is unavailable")
+                    return
                 }
+                self.pipeline?.start(orientation)
             }
         } catch { fail("INVALID_ARGUMENT", error.localizedDescription) }
     }

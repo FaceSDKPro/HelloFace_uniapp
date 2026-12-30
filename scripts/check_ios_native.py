@@ -24,6 +24,10 @@ def main():
         executable = Path(directory) / 'camera-state-checks'
         run(['xcrun', 'swiftc', IOS / 'HelloFaceVerifyCameraState.swift', ROOT / 'tests/ios/CameraStateChecks.swift', '-o', executable])
         run([executable])
+        orientation = Path(directory) / 'camera-orientation-checks'
+        run(['xcrun', 'swiftc', IOS / 'HelloFaceVerifyCameraOrientation.swift',
+             ROOT / 'tests/ios/CameraOrientationChecks.swift', '-o', orientation])
+        run([orientation])
         sdk = subprocess.check_output(['xcrun', '--sdk', 'iphoneos', '--show-sdk-path'], text=True).strip()
         common = ['xcrun', 'swiftc', '-typecheck', '-sdk', sdk, '-target', 'arm64-apple-ios15.0',
                   '-strict-concurrency=complete', '-warn-concurrency',
