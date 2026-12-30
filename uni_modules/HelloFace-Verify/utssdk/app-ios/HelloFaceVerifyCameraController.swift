@@ -136,15 +136,18 @@ final class HelloFaceVerifyCameraController: UIViewController {
         do {
             try startRequest()
             screen.preview.session = pipeline.session
-            pipeline.prepare { [weak self] in
-                guard let self = self, !self.ended else { return }
-                guard let orientation = HelloFaceVerifyCameraOrientation.configurePreview(self.screen.preview, mirrored: self.isFront) else {
-                    self.fail("CAMERA_ERROR", "Portrait camera preview is unavailable")
-                    return
-                }
-                self.pipeline?.start(orientation)
-            }
+            pipeline.prepare { [weak self] in self?.startCamera() }
         } catch { fail("INVALID_ARGUMENT", error.localizedDescription) }
+    }
+
+    // 初次打开和重拍都从当前预览连接读取方向，避免沿用停机前的角度。
+    private func startCamera() {
+        guard !ended, let pipeline = pipeline else { return }
+        guard let orientation = HelloFaceVerifyCameraOrientation.configurePreview(screen.preview, mirrored: isFront) else {
+            fail("CAMERA_ERROR", "Portrait camera preview is unavailable")
+            return
+        }
+        pipeline.start(orientation)
     }
 
     private func startRequest() throws {
@@ -223,7 +226,7 @@ final class HelloFaceVerifyCameraController: UIViewController {
         screen.showLive()
         pipeline.pause { [weak self] in
             guard let self = self, self.lifecycle.accepts(attempt) else { return }
-            do { try self.startRequest(); self.pipeline?.resume() }
+            do { try self.startRequest(); self.startCamera() }
             catch { self.fail("INVALID_ARGUMENT", error.localizedDescription) }
         }
     }

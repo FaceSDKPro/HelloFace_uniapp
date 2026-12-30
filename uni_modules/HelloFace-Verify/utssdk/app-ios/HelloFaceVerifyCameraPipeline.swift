@@ -50,12 +50,6 @@ final class HelloFaceVerifyCameraPipeline: NSObject, AVCaptureVideoDataOutputSam
             if let completion = completion { DispatchQueue.main.async { completion() } }
         }
     }
-    func resume() {
-        queue.async { [self] in
-            guard !closed, !failed, configured else { return }
-            session.startRunning(); accepting = session.isRunning
-        }
-    }
     func close(_ completion: @escaping @MainActor @Sendable () -> Void) {
         queue.async { [self] in
             if !closed {

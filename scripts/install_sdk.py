@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Install exactly the public SDK files recorded in sdk-artifacts.json."""
+"""Install the public or local SDK files pinned in sdk-artifacts.json."""
 import argparse
 import concurrent.futures
 import hashlib
@@ -37,9 +37,13 @@ def install(artifact, lock, source=None, check=False):
     os.close(descriptor)
     staging = Path(temporary)
     try:
+        if artifact.get('local') and source is None:
+            source = ROOT / '.sdk-cache'
         local = source / artifact['source'] if source else None
         if local and matches(local, artifact):
             shutil.copyfile(local, staging)
+        elif artifact.get('local'):
+            raise RuntimeError('Missing or mismatched local SDK: ' + artifact['source'])
         else:
             host = 'media.githubusercontent.com/media' if artifact['lfs'] else 'raw.githubusercontent.com'
             url = f"https://{host}/{lock['repository']}/{lock['commit']}/{artifact['source']}"
@@ -111,7 +115,9 @@ def main():
         raise SystemExit(1)
     for name in retire_obsolete(selected, check=args.check):
         print('Retired obsolete ' + name + ' to .sdk-cache/retired-sdk (backup retained).')
-    print(f"Verified {len(selected)} files, HelloFace {lock['version']} ({lock['commit'][:12]}).")
+    versions = {a['platform']: a.get('version', lock['version']) for a in selected}
+    print(f"Verified {len(selected)} files, HelloFace " +
+          ', '.join(f'{platform} {version}' for platform, version in versions.items()) + '.')
 
 
 if __name__ == '__main__':

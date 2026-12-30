@@ -34,17 +34,19 @@ struct CameraOrientationChecks {
     @MainActor static func main() {
         typealias Orientation = HelloFaceVerifyCameraOrientation
         precondition(Orientation.configurePreview(.init(connection: nil), mirrored: true) == nil)
-        for angle: CGFloat in [0, 90, 180, 270] {
-            for front in [true, false] {
-                let preview = AVCaptureConnection()
-                let layer = AVCaptureVideoPreviewLayer(connection: preview)
+        let preview = AVCaptureConnection()
+        let layer = AVCaptureVideoPreviewLayer(connection: preview)
+        let output = AVCaptureConnection()
+        precondition(Orientation.configurePreview(layer, mirrored: true) == nil)
+        // 重用同一预览层和输出，验证重拍时会重新读取镜头方向，包含从 90° 回到 0°。
+        for front in [true, false] {
+            for angle: CGFloat in [90, 0, 180, 270] {
                 preview.inputPorts = [.init(input: AVCaptureDeviceInput(device: .init(angle: angle)))]
                 preview.supportedAngle = angle
                 let orientation = Orientation.configurePreview(layer, mirrored: front)!
                 precondition(preview.videoRotationAngle == angle && preview.videoOrientation == nil)
                 precondition(!preview.automaticallyAdjustsVideoMirroring && preview.isVideoMirrored == front)
 
-                let output = AVCaptureConnection()
                 output.supportedAngle = angle
                 precondition(orientation.configureOutput(output))
                 precondition(output.videoRotationAngle == angle && output.videoOrientation == nil)
