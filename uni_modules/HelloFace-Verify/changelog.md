@@ -3,7 +3,6 @@
 - 修复 iOS 圆形预览框顶部留白的问题。预览画面等比填满圆框，送入 SDK 的图像不裁剪。
 
 **升级后请重新构建 iOS 原生基座或应用。HelloFace SDK 版本保持 0.8.60。**
-
 ## 0.9.0 (2026-12-24)
 - Android、iOS、鸿蒙统一升级至 HelloFace SDK 0.8.60 
 - `verifyFace` 和 `detectLiveness` 新增 `rgbLivenessThreshold`，默认 0.88，可设为 0.80–0.99（含边界）
