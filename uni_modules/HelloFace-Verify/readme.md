@@ -154,7 +154,7 @@ detectLiveness({
 | iOS | iOS 15+；本地构建需兼容 Swift 6.1.2 的 Xcode（16.3+） |
 | HarmonyOS | API 20+，ARM64，DevEco Studio 26 |
 
-人脸采集需 App 真机摄像头。底层 SDK 为 0.8.60，升级后请重新构建原生基座或应用。
+人脸采集需 App 真机摄像头。底层 SDK 为 0.8.80，升级后请重新构建原生基座或应用。
 
 ## 常见问题
 

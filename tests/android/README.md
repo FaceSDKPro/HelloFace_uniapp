@@ -2,7 +2,7 @@
 
 `NativeSdkSmoke.java` 在已安装的调试基座进程内调用插件的真实 Kotlin 入口和 HelloFace SDK。覆盖 20 项检查：未录入返回、Keystore 加密保存与解密读取、特征往返、覆盖保护、无人脸验证结果、重复请求拦截、取消确认、原任务取消、取消后继续调用、相机窗口常亮、重新采集后仍保持操作占用、重新采集后的取消与旧回调隔离、确认前不改写原基准、删除及删除后读取，以及无需本机录入的临时基准验证、真实超时结果和不落盘。
 
-重新采集检查使用 SDK 的 `FaceCaptureConfig.enrollment()` 采集仓库虚构示例图片，通过反射将返回的 `FaceCaptureResult` 放入待确认状态，再调用相机页的重新采集方法。测试不会点击确认保存。
+重新采集检查使用 SDK 的 `FaceCaptureConfig.builder().build()` 采集仓库虚构示例图片，通过反射将返回的 `FaceCaptureResult` 放入待确认状态，再调用相机页的重新采集方法。测试不会点击确认保存。
 
 先安装完整自定义基座并授权相机，测试时让镜头内无人脸。测试会重启被测 App，使用随机测试 faceID，结束时删除测试基准和临时验收 App。需要 Android SDK 的 platform/build-tools、JDK 17，以及与被测基座相同的调试证书。
 

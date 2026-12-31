@@ -110,7 +110,7 @@ public final class NativeSdkSmoke extends Instrumentation {
              HiFaceSdk sdk = HiFaceSdk.builder(target).build()) {
             Bitmap image = BitmapFactory.decodeStream(input);
             try {
-                return sdk.capture().captureImageBlocking(image, FaceCaptureConfig.enrollment()).requireValue();
+                return sdk.capture().captureImageBlocking(image, FaceCaptureConfig.builder().build()).requireValue();
             } finally { image.recycle(); }
         }
     }

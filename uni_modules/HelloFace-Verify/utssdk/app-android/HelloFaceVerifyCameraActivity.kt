@@ -158,7 +158,7 @@ class HelloFaceVerifyCameraActivity : ComponentActivity() {
             val instance = HiFaceSdk.builder(this).lifecycleOwner(this).build()
             sdk = instance
             if (current.method == "enrollFace") {
-                request = instance.capture().startCameraCapture(FaceCaptureConfig.enrollment(), object : FaceCaptureListener {
+                request = instance.capture().startCameraCapture(FaceCaptureConfig.builder().build(), object : FaceCaptureListener {
                     override fun onProgress(progress: FaceFlowProgress) { if (active() && generation == attempt) update(progress) }
                     override fun onError(error: HiFaceError) { if (active() && generation == attempt) fail(error.code.name, error.message) }
                     override fun onResult(result: FaceCaptureResult) { if (active() && generation == attempt) confirmCapture(result) }
